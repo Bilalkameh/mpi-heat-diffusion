@@ -1,0 +1,22 @@
+{
+  "case": "2",
+  "halo_share": 0.9975152823465171,
+  "host": "heat-hady",
+  "hosts": "heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal",
+  "key": "weak-heat-hady-blocks-slot-n2291-p5-r2",
+  "mapping": "slot",
+  "mode": "blocks",
+  "n": 2291,
+  "p": 5,
+  "r": 0.24,
+  "raw_log": "raw/measure/weak-heat-hady-blocks-slot-n2291-p5-r2-20261129T023031.767562Z.log",
+  "repeat": 2,
+  "stage": "measure",
+  "steps": 50,
+  "study": "weak",
+  "t_comm": 16.760967572000002,
+  "t_comp": 0.1502845059999991,
+  "t_total": 16.802717581,
+  "utc": "20261129T023053.302835Z",
+  "wall": 21.53444686497096
+}

@@ -1,0 +1,22 @@
+{
+  "case": "2",
+  "halo_share": 0.995581591793405,
+  "host": "heat-hady",
+  "hosts": "heat-hady;heat-bilal;heat-ali;heat-hady",
+  "key": "strong-heat-hady-strips-node-n2048-p4-r1",
+  "mapping": "node",
+  "mode": "strips",
+  "n": 2048,
+  "p": 4,
+  "r": 0.24,
+  "raw_log": "raw/measure/strong-heat-hady-strips-node-n2048-p4-r1-20261129T011534.546529Z.log",
+  "repeat": 1,
+  "stage": "measure",
+  "steps": 50,
+  "study": "strong",
+  "t_comm": 29.271213423999992,
+  "t_comp": 0.12988301099999244,
+  "t_total": 29.401119572,
+  "utc": "20261129T011608.927932Z",
+  "wall": 34.38034585601417
+}

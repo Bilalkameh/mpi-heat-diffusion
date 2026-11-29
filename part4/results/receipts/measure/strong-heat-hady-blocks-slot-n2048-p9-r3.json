@@ -1,0 +1,22 @@
+{
+  "case": "2",
+  "halo_share": 0.9989936167437877,
+  "host": "heat-hady",
+  "hosts": "heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali",
+  "key": "strong-heat-hady-blocks-slot-n2048-p9-r3",
+  "mapping": "slot",
+  "mode": "blocks",
+  "n": 2048,
+  "p": 9,
+  "r": 0.24,
+  "raw_log": "raw/measure/strong-heat-hady-blocks-slot-n2048-p9-r3-20261129T051624.204293Z.log",
+  "repeat": 3,
+  "stage": "measure",
+  "steps": 50,
+  "study": "strong",
+  "t_comm": 18.819436055,
+  "t_comp": 0.056412105999994355,
+  "t_total": 18.8383947,
+  "utc": "20261129T051648.381052Z",
+  "wall": 24.176049099012744
+}

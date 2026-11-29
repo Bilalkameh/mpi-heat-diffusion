@@ -1,0 +1,22 @@
+{
+  "case": "2",
+  "halo_share": 0.0,
+  "host": "heat-bilal",
+  "hosts": "heat-bilal",
+  "key": "serial-heat-bilal-serial-serial-n8192-p1-r0",
+  "mapping": "serial",
+  "mode": "serial",
+  "n": 8192,
+  "p": 1,
+  "r": 0.24,
+  "raw_log": "raw/pilot/serial-heat-bilal-serial-serial-n8192-p1-r0-20261128T233713.599132Z.log",
+  "repeat": 0,
+  "stage": "pilot",
+  "steps": 3,
+  "study": "serial",
+  "t_comm": 0.0,
+  "t_comp": 0.3616875,
+  "t_total": 0.3616875,
+  "utc": "20261128T233720.461931Z",
+  "wall": 6.862106290995143
+}

@@ -1,0 +1,22 @@
+{
+  "case": "2",
+  "halo_share": 0.9893669047263224,
+  "host": "heat-hady",
+  "hosts": "heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal",
+  "key": "strong-heat-hady-strips-slot-n8192-p8-r1",
+  "mapping": "slot",
+  "mode": "strips",
+  "n": 8192,
+  "p": 8,
+  "r": 0.24,
+  "raw_log": "raw/measure/strong-heat-hady-strips-slot-n8192-p8-r1-20261128T235410.024889Z.log",
+  "repeat": 1,
+  "stage": "measure",
+  "steps": 50,
+  "study": "strong",
+  "t_comm": 37.003912650000004,
+  "t_comp": 0.6417352830000145,
+  "t_total": 37.401607506,
+  "utc": "20261128T235449.498688Z",
+  "wall": 39.473498536041006
+}
