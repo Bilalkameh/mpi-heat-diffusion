@@ -1,0 +1,18 @@
+$ ./heat --decomp serial --case V --N 16 --r 0.2 --T 0.05
+decomp=serial P=1 case=V N=16 steps=64 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.00078125000000000004 final_time=0.050000000000000003 t_total=1.0000000000000001e-05 t_comp=1.0000000000000001e-05 t_comm=0 err_inf=0.0016633705032857438 err_l2_h=0.00083168525164289075
+$ ./heat --decomp serial --case V --N 32 --r 0.2 --T 0.05
+decomp=serial P=1 case=V N=32 steps=256 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.00019531250000000001 final_time=0.050000000000000003 t_total=0.000159042 t_comp=0.000159042 t_comm=0 err_inf=0.00041418242670954175 err_l2_h=0.00020709121335478107
+$ ./heat --decomp serial --case V --N 64 --r 0.2 --T 0.05
+decomp=serial P=1 case=V N=64 steps=1024 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=4.8828125000000003e-05 final_time=0.050000000000000003 t_total=0.0029022570000000001 t_comp=0.0029022570000000001 t_comm=0 err_inf=0.00010344248781352094 err_l2_h=5.1721243906796468e-05
+$ ./heat --decomp serial --case V --N 128 --r 0.2 --T 0.05
+decomp=serial P=1 case=V N=128 steps=4096 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=1.2207031250000001e-05 final_time=0.050000000000000003 t_total=0.047204852999999998 t_comp=0.047204852999999998 t_comm=0 err_inf=2.5854187007012808e-05 err_l2_h=1.2927093503526894e-05
+$ ./heat --decomp serial --case V --N 256 --r 0.2 --T 0.05
+decomp=serial P=1 case=V N=256 steps=16384 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=3.0517578125000002e-06 final_time=0.050000000000000003 t_total=0.71847027200000002 t_comp=0.71847027200000002 t_comm=0 err_inf=6.4631447233010064e-06 err_l2_h=3.2315723616573663e-06
+$ ./heat --decomp serial --case 1 --N 64 --r 0.25 --steps 147 --out results-final/fields/stable-147.bin
+decomp=serial P=1 case=1 N=64 steps=147 r_requested=0.25 r_actual=0.25 dt=6.103515625e-05 final_time=0.00897216796875 t_total=0.00039433399999999998 t_comp=0.00039433399999999998 t_comm=0
+$ ./heat-unstable --decomp serial --case 1 --N 64 --r 0.2625 --steps 100 --out results-final/fields/unstable-100.bin
+decomp=serial P=1 case=1 N=64 steps=100 r_requested=0.26250000000000001 r_actual=0.26250000000000001 dt=6.4086914062500003e-05 final_time=0.00640869140625 t_total=0.00026775099999999999 t_comp=0.00026775099999999999 t_comm=0
+$ ./heat-unstable --decomp serial --case 1 --N 64 --r 0.2625 --steps 120 --out results-final/fields/unstable-120.bin
+decomp=serial P=1 case=1 N=64 steps=120 r_requested=0.26250000000000001 r_actual=0.26250000000000001 dt=6.4086914062500003e-05 final_time=0.0076904296875 t_total=0.00042658399999999998 t_comp=0.00042658399999999998 t_comm=0
+$ ./heat-unstable --decomp serial --case 1 --N 64 --r 0.2625 --steps 140 --out results-final/fields/unstable-140.bin
+decomp=serial P=1 case=1 N=64 steps=140 r_requested=0.26250000000000001 r_actual=0.26250000000000001 dt=6.4086914062500003e-05 final_time=0.00897216796875 t_total=0.00044545899999999999 t_comp=0.00044545899999999999 t_comm=0
