@@ -4,7 +4,7 @@ from subprocess import run
 
 def launch(n, p):
     return run(
-        ["mpirun", "-np", str(p), "./heat", "--decomp", "blocks", "--N", str(n)],
+        ["mpirun", "-np", str(p), "./heat", "--decomp", "blocks", "--N", str(n), "--dump-block-topology"],
         capture_output=True, text=True, timeout=30,
     )
 

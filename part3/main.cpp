@@ -32,6 +32,7 @@ double exact_v(double x, double y, double t) {
 struct Options {
     bool dump_strips = false;
     bool check_halo = false;
+    bool dump_block_topology = false;
     bool dump_block_init = false;
     std::string check_block_halos;
     std::string decomp = "serial";
@@ -66,6 +67,10 @@ Options parse_options(int argc, char* argv[]) {
     Options opt;
     for (int arg = 1; arg < argc; ++arg) {
         const std::string option = argv[arg];
+        if (option == "--dump-block-topology") {
+            opt.dump_block_topology = true;
+            continue;
+        }
         if (option == "--dump-block-init") {
             opt.dump_block_init = true;
             continue;
@@ -123,7 +128,8 @@ Options parse_options(int argc, char* argv[]) {
         throw std::invalid_argument("Choose either --steps or --T");
     if (opt.decomp != "strips" && (opt.dump_strips || opt.check_halo))
         throw std::invalid_argument("Strip diagnostics require --decomp strips");
-    if ((opt.dump_block_init || !opt.check_block_halos.empty()) &&
+    if ((opt.dump_block_topology || opt.dump_block_init ||
+         !opt.check_block_halos.empty()) &&
         opt.decomp != "blocks")
         throw std::invalid_argument("Block diagnostics require --decomp blocks");
     return opt;
@@ -222,18 +228,26 @@ void update_owned_rows(const std::vector<double>& current, std::vector<double>& 
     }
 }
 
+void print_run_summary(const Options& opt, const TimeGrid& time, int workers,
+                       double total, double compute, double communication) {
+    std::cout << std::setprecision(std::numeric_limits<double>::max_digits10)
+              << "decomp=" << opt.decomp << " P=" << workers
+              << " case=" << opt.case_id << " N=" << opt.N
+              << " steps=" << time.steps << " r_requested=" << opt.r
+              << " r_actual=" << time.r_actual << " dt=" << time.dt
+              << " final_time=" << time.final_time
+              << " t_total=" << total
+              << " t_comp=" << compute
+              << " t_comm=" << communication;
+}
+
 // Called by the one serial worker or by rank 0 after parallel reconstruction.
 void report_result(const Options& opt, const TimeGrid& time, const std::vector<double>& field,
                    int workers, double total, double compute, double communication) {
     const std::size_t N = opt.N;
     if (opt.output)
         write_field(*opt.output, field);
-    std::cout << std::setprecision(std::numeric_limits<double>::max_digits10)
-              << "decomp=" << opt.decomp << " P=" << workers << " case=" << opt.case_id << " N=" << N
-              << " steps=" << time.steps << " r_requested=" << opt.r
-              << " r_actual=" << time.r_actual << " dt=" << time.dt
-              << " final_time=" << time.final_time << " t_total=" << total
-              << " t_comp=" << compute << " t_comm=" << communication;
+    print_run_summary(opt, time, workers, total, compute, communication);
 
     if (opt.case_id == 'V') {
         const double h = 1.0 / static_cast<double>(N);
@@ -734,18 +748,20 @@ void solve_blocks(const Options& opt, int rank, int size) {
     MPI_Cart_shift(cart, 0, 1, &left, &right);
     MPI_Cart_shift(cart, 1, 1, &below, &above);
 
-    const auto neighbor_label = [](int neighbor) {
-        return neighbor == MPI_PROC_NULL ? std::string("null")
-                                         : std::to_string(neighbor);
-    };
+    if (opt.dump_block_topology) {
+        const auto neighbor_label = [](int neighbor) {
+            return neighbor == MPI_PROC_NULL ? std::string("null")
+                                             : std::to_string(neighbor);
+        };
 
-    std::printf("rank=%d Px=%d Py=%d cx=%d cy=%d nx=%zu ny=%zu "
-                "x_first=%zu x_last=%zu y_first=%zu y_last=%zu "
-                "left=%s right=%s below=%s above=%s\n",
-                rank, dims[0], dims[1], coords[0], coords[1], nx, ny,
-                columns.first, x_last, rows.first, y_last,
-                neighbor_label(left).c_str(), neighbor_label(right).c_str(),
-                neighbor_label(below).c_str(), neighbor_label(above).c_str());
+        std::printf("rank=%d Px=%d Py=%d cx=%d cy=%d nx=%zu ny=%zu "
+                    "x_first=%zu x_last=%zu y_first=%zu y_last=%zu "
+                    "left=%s right=%s below=%s above=%s\n",
+                    rank, dims[0], dims[1], coords[0], coords[1], nx, ny,
+                    columns.first, x_last, rows.first, y_last,
+                    neighbor_label(left).c_str(), neighbor_label(right).c_str(),
+                    neighbor_label(below).c_str(), neighbor_label(above).c_str());
+    }
 
     const std::size_t width = nx + 2;
     const std::size_t height = ny + 2;
@@ -807,13 +823,33 @@ void solve_blocks(const Options& opt, int rank, int size) {
                     rank, opt.check_block_halos.c_str());
     }
 
-    for (int step = 0; step < time.steps; ++step) {
-        exchange_block_rows(current, width, nx, ny, below, above, cart);
-        exchange_block_columns(current, width, nx, left, right, column_type, cart);
+    double elapsed = 0.0;
+    double compute = 0.0;
+    double communication = 0.0;
 
-        update_owned_rows(current, next, width, ny, time.r_actual);
-        current.swap(next);
+    if (time.steps > 0) {
+        MPI_Barrier(cart);
+        const double start = MPI_Wtime();
+
+        for (int step = 0; step < time.steps; ++step) {
+            const double begin_exchange = MPI_Wtime();
+            exchange_block_rows(current, width, nx, ny, below, above, cart);
+            exchange_block_columns(current, width, nx, left, right, column_type, cart);
+
+            const double begin_compute = MPI_Wtime();
+            update_owned_rows(current, next, width, ny, time.r_actual);
+            current.swap(next);
+
+            communication += begin_compute - begin_exchange;
+            compute += MPI_Wtime() - begin_compute;
+        }
+
+        elapsed = MPI_Wtime() - start;
     }
+
+    const double local_times[] = {elapsed, compute, communication};
+    double max_times[3] = {};
+    MPI_Reduce(local_times, max_times, 3, MPI_DOUBLE, MPI_MAX, 0, cart);
 
     std::vector<double> field;
     if (opt.output) {
@@ -851,11 +887,7 @@ void solve_blocks(const Options& opt, int rank, int size) {
         if (opt.output)
             write_field(*opt.output, field);
 
-        std::cout << std::setprecision(std::numeric_limits<double>::max_digits10)
-                  << "decomp=blocks P=" << size << " case=" << opt.case_id
-                  << " N=" << opt.N << " steps=" << time.steps
-                  << " r_requested=" << opt.r << " r_actual=" << time.r_actual
-                  << " dt=" << time.dt << " final_time=" << time.final_time;
+        print_run_summary(opt, time, size, max_times[0], max_times[1], max_times[2]);
 
         if (opt.case_id == 'V') {
             std::cout << " err_inf=" << max_error

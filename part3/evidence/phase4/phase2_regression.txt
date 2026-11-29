@@ -1,0 +1,6 @@
+PASS N=8 P=4: rows, columns, both, and initialization for 1, 2, V
+PASS N=9 P=4: rows, columns, both, and initialization for 1, 2, V
+PASS N=8 P=3: rows, columns, both, and initialization for 1, 2, V
+PASS N=8 P=1: rows, columns, both, and initialization for 1, 2, V
+PASS N=3 P=4: rows, columns, both, and initialization for 1, 2, V
+PASS all Phase 2 checks
