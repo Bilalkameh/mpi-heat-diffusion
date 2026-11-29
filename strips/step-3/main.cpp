@@ -1,0 +1,295 @@
+#include <mpi.h>
+#include <algorithm>
+#include <cerrno>
+#include <charconv>
+#include <chrono>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <iomanip>
+#include <iostream>
+#include <limits>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <vector>
+#include <unistd.h>  // mkstemp, close (Ubuntu and macOS)
+
+std::size_t idx(std::size_t i, std::size_t j, std::size_t width) {
+    return j * width + i;
+}
+
+double exact_v(double x, double y, double t) {
+    const double pi = std::acos(-1.0);
+    return std::sin(pi * x) * std::sin(pi * y) * std::exp(-2.0 * pi * pi * t);
+}
+
+struct Options {
+    std::string decomp = "serial";
+    char case_id = 'V';
+    std::size_t N = 2;
+    double r = 0.2;
+    std::optional<int> steps;
+    std::optional<double> target_time;
+    std::optional<std::string> output;
+};
+
+int nonnegative_integer(const std::string& option, const std::string& value) {
+    int number = 0;
+    const char* end = value.data() + value.size();
+    const auto [ptr, ec] = std::from_chars(value.data(), end, number);
+    if (ec != std::errc{} || ptr != end || number < 0)
+        throw std::invalid_argument(option + " needs a nonnegative integer");
+    return number;
+}
+
+double finite_number(const std::string& option, const std::string& value) {
+    char* end = nullptr;
+    errno = 0;
+    const double number = std::strtod(value.c_str(), &end);
+    if (end == value.c_str() || *end != '\0' || !std::isfinite(number)
+        || (errno == ERANGE && number == 0.0))
+        throw std::invalid_argument(option + " needs a representable finite number");
+    return number;
+}
+
+Options parse_options(int argc, char* argv[]) {
+    Options opt;
+    for (int arg = 1; arg < argc; ++arg) {
+        const std::string option = argv[arg];
+        if (arg + 1 >= argc)
+            throw std::invalid_argument("Missing value for " + option);
+        const std::string value = argv[++arg];
+        if (option == "--case") {
+            if (value != "1" && value != "2" && value != "V")
+                throw std::invalid_argument("--case must be 1, 2, or V");
+            opt.case_id = value[0];
+        } else if (option == "--N") {
+            opt.N = static_cast<std::size_t>(nonnegative_integer(option, value));
+            if (opt.N == 0)
+                throw std::invalid_argument("--N must be at least 1");
+        } else if (option == "--steps") {
+            opt.steps = nonnegative_integer(option, value);
+        } else if (option == "--T") {
+            opt.target_time = finite_number(option, value);
+            if (*opt.target_time < 0.0)
+                throw std::invalid_argument("--T must be nonnegative");
+        } else if (option == "--r") {
+            opt.r = finite_number(option, value);
+            if (opt.r <= 0.0)
+                throw std::invalid_argument("--r must be positive");
+#ifndef HEAT_INSTABILITY_DEMO
+            if (opt.r > 0.25)
+                throw std::invalid_argument("r=" + value + " exceeds the 2D stability limit of 0.25");
+#endif
+        } else if (option == "--decomp") {
+            if (value != "serial" && value != "strips")
+                throw std::invalid_argument("--decomp must be serial or strips");
+            opt.decomp = value;
+        } else if (option == "--out") {
+            if (value.empty())
+                throw std::invalid_argument("--out needs a file name");
+            opt.output = value;
+        } else {
+            throw std::invalid_argument("Unknown option: " + option);
+        }
+    }
+    if (opt.steps && opt.target_time)
+        throw std::invalid_argument("Choose either --steps or --T");
+    return opt;
+}
+
+struct TimeGrid {
+    int steps;
+    double dt;
+    double r_actual;
+    double final_time;
+};
+
+TimeGrid choose_time_grid(const Options& opt, double h) {
+    const double h_squared = h * h;
+    const double dt_limit = opt.r * h_squared;  // r = alpha * dt / h^2, alpha = 1
+    if (dt_limit == 0.0)
+        throw std::invalid_argument("--r is too small for this grid");
+    if (!opt.target_time) {
+        const int steps = opt.steps.value_or(2);
+        const double final_time = steps * dt_limit;
+        if (!std::isfinite(final_time))
+            throw std::invalid_argument("Final time exceeds the range of a double");
+        return {steps, dt_limit, opt.r, final_time};
+    }
+
+    const double T = *opt.target_time;
+    if (T == 0.0)
+        return {0, 0.0, 0.0, 0.0};
+    const double count = std::max(1.0, std::ceil(T / dt_limit));
+    if (count > std::numeric_limits<int>::max())
+        throw std::invalid_argument("Too many time steps; choose a smaller --T");
+    int steps = static_cast<int>(count);
+    double dt = T / steps;
+    if (dt / h_squared > opt.r) {  // Protect the requested bound against rounding.
+        if (steps == std::numeric_limits<int>::max())
+            throw std::invalid_argument("Too many time steps; choose a smaller --T");
+        dt = T / ++steps;
+    }
+    if (dt == 0.0)
+        throw std::invalid_argument("Time step is too small to represent");
+    return {steps, dt, dt / h_squared, T};
+}
+
+// Write a complete little-endian binary64 field before replacing the destination.
+void write_field(const std::string& path, const std::vector<double>& field) {
+    static_assert(CHAR_BIT == 8 && sizeof(double) == 8 && std::numeric_limits<double>::is_iec559,
+                  "The file format requires IEEE 754 binary64 doubles");
+    std::string temporary = path + ".tmp.XXXXXX";
+    const int fd = mkstemp(temporary.data());
+    if (fd == -1)
+        throw std::runtime_error("Cannot create output for " + path + ": " + std::strerror(errno));
+    std::FILE* file = fdopen(fd, "wb");
+    if (!file) {
+        close(fd);
+        std::remove(temporary.c_str());
+        throw std::runtime_error("Cannot open output stream for " + path);
+    }
+
+    const std::uint16_t one = 1;
+    bool ok = true;
+    if (*reinterpret_cast<const unsigned char*>(&one) == 1) {
+        ok = std::fwrite(field.data(), sizeof(double), field.size(), file) == field.size();
+    } else {
+        for (double u : field) {
+            std::uint64_t bits;
+            std::memcpy(&bits, &u, sizeof(bits));
+            unsigned char bytes[8];
+            for (int k = 0; k < 8; ++k)
+                bytes[k] = static_cast<unsigned char>(bits >> (8 * k));
+            if (std::fwrite(bytes, 1, 8, file) != 8) {
+                ok = false;
+                break;
+            }
+        }
+    }
+    if (std::fclose(file) != 0)
+        ok = false;
+    if (!ok || std::rename(temporary.c_str(), path.c_str()) != 0) {
+        std::remove(temporary.c_str());
+        throw std::runtime_error("Could not finish writing " + path);
+    }
+}
+
+void solve_serial(const Options& opt) {
+    const std::size_t N = opt.N;
+    const std::size_t width = N + 1;
+    const double h = 1.0 / static_cast<double>(N);
+    const TimeGrid time = choose_time_grid(opt, h);
+    if (width > std::vector<double>().max_size() / width)
+        throw std::length_error("Grid is too large");
+    std::vector<double> current(width * width, 0.0);
+
+    if (opt.case_id == 'V') {
+        for (std::size_t j = 1; j < N; ++j)
+            for (std::size_t i = 1; i < N; ++i)
+                current[idx(i, j, width)] = exact_v(i * h, j * h, 0.0);
+    } else {
+        for (std::size_t k = 0; k < width; ++k) {
+            current[idx(k, 0, width)] = 1.0;
+            current[idx(k, N, width)] = 1.0;
+            if (opt.case_id == '1') {
+                current[idx(0, k, width)] = 1.0;
+                current[idx(N, k, width)] = 1.0;
+            }
+        }
+    }
+
+    std::vector<double> next = current;  // Set the boundaries in both buffers once.
+    const double r_actual = time.r_actual;
+    const auto start = std::chrono::steady_clock::now();
+    for (int step = 0; step < time.steps; ++step) {
+        for (std::size_t j = 1; j < N; ++j) {
+            for (std::size_t i = 1; i < N; ++i) {
+                const auto center = idx(i, j, width);
+                const double neighbors =
+                    current[idx(i - 1, j, width)] + current[idx(i + 1, j, width)]
+                  + current[idx(i, j - 1, width)] + current[idx(i, j + 1, width)];
+                next[center] = current[center]
+                    + r_actual * (neighbors - 4.0 * current[center]);
+            }
+        }
+        current.swap(next);
+    }
+    const auto stop = std::chrono::steady_clock::now();
+    const double seconds = std::chrono::duration<double>(stop - start).count();
+
+    if (opt.output)
+        write_field(*opt.output, current);
+    std::cout << std::setprecision(std::numeric_limits<double>::max_digits10)
+              << "decomp=serial P=1 case=" << opt.case_id << " N=" << N
+              << " steps=" << time.steps << " r_requested=" << opt.r
+              << " r_actual=" << time.r_actual << " dt=" << time.dt
+              << " final_time=" << time.final_time << " t_total=" << seconds
+              << " t_comp=" << seconds << " t_comm=0";
+
+    if (opt.case_id == 'V') {
+        double max_error = 0.0;
+        double sum_squared_error = 0.0;
+        for (std::size_t j = 0; j < width; ++j) {
+            for (std::size_t i = 0; i < width; ++i) {
+                const bool boundary = (i == 0 || i == N || j == 0 || j == N);
+                const double exact = boundary ? 0.0 : exact_v(i * h, j * h, time.final_time);
+                const double error = current[idx(i, j, width)] - exact;
+                max_error = std::max(max_error, std::abs(error));
+                sum_squared_error += error * error;
+            }
+        }
+        std::cout << " err_inf=" << max_error
+                  << " err_l2_h=" << std::sqrt(h * h * sum_squared_error);
+    }
+    std::cout << '\n';
+}
+
+void solve_strips(const Options& opt, int rank, int size) {
+    if (opt.output)
+        throw std::invalid_argument("--out requires a computed field; strips currently reports setup only");
+
+    const std::size_t interior = opt.N - 1;
+    const std::size_t p = static_cast<std::size_t>(size);
+    const std::size_t k = static_cast<std::size_t>(rank);
+    const std::size_t base = interior / p;
+    const std::size_t extra = interior % p;
+    const std::size_t local_rows = base + (k < extra ? 1 : 0);
+    const std::size_t first = 1 + k * base + std::min(k, extra);
+    const std::size_t last = first + local_rows - 1;
+
+    // A rank with zero rows has an empty interval (first > last).
+    std::printf("rank=%d P=%d N=%zu local_rows=%zu first=%zu last=%zu\n",
+                rank, size, opt.N, local_rows, first, last);
+}
+
+int main(int argc, char* argv[]) {
+    MPI_Init(&argc, &argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    int status = 0;
+    try {
+        const Options opt = parse_options(argc, argv);
+        if (opt.decomp == "serial") {
+            if (rank == 0)
+                solve_serial(opt);
+        } else {
+            solve_strips(opt, rank, size);
+        }
+    } catch (const std::exception& error) {
+        if (rank == 0)
+            std::cerr << error.what() << '\n';
+        status = 1;
+    }
+
+    MPI_Finalize();
+    return status;
+}
