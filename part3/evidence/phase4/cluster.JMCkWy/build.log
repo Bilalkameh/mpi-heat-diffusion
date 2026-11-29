@@ -1,0 +1,15 @@
+===== heat-bilal =====
+heat-bilal
+x86_64
+95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83  $HOME/heat-mpi-check/part3-phase4/main.cpp
+$HOME/heat-mpi-check/part3-phase4/heat: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=81434788d99f65a57b0c4f139a683a0f2611f4d4, for GNU/Linux 3.2.0, not stripped
+===== heat-hady =====
+heat-hady
+aarch64
+95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83  main.cpp
+heat: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, BuildID[sha1]=a7e593f7c3472ca598f95e703164c8faa97c0f79, for GNU/Linux 3.7.0, not stripped
+===== heat-ali =====
+heat-ali
+x86_64
+95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83  main.cpp
+heat: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=81434788d99f65a57b0c4f139a683a0f2611f4d4, for GNU/Linux 3.2.0, not stripped

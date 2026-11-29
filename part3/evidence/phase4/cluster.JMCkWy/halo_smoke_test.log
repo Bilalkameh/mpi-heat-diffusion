@@ -1,0 +1,7 @@
+rank=0 Px=3 Py=1 cx=0 cy=0 nx=3 ny=7 x_first=1 x_last=3 y_first=1 y_last=7 left=null right=1 below=null above=null
+rank=1 Px=3 Py=1 cx=1 cy=0 nx=2 ny=7 x_first=4 x_last=5 y_first=1 y_last=7 left=0 right=2 below=null above=null
+rank=2 Px=3 Py=1 cx=2 cy=0 nx=2 ny=7 x_first=6 x_last=7 y_first=1 y_last=7 left=1 right=null below=null above=null
+BLOCK_HALO rank=0 mode=both status=PASS
+BLOCK_HALO rank=2 mode=both status=PASS
+BLOCK_HALO rank=1 mode=both status=PASS
+decomp=blocks P=3 case=2 N=8 steps=3 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.0031250000000000002 final_time=0.0093750000000000014 t_total=0.076840358999999997 t_comp=1.8299999999998873e-05 t_comm=0.076839235000000006

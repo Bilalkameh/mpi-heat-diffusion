@@ -1,0 +1,17 @@
+correctness-P3-N128, max_neighbors=2
+  serial vs strips: byte-identical
+  serial vs blocks: byte-identical
+  strips vs blocks: byte-identical
+correctness-P4-N512, max_neighbors=2
+  serial vs strips: byte-identical
+  serial vs blocks: byte-identical
+  strips vs blocks: byte-identical
+correctness-P8-N2048, max_neighbors=3
+  serial vs strips: byte-identical
+  serial vs blocks: byte-identical
+  strips vs blocks: byte-identical
+correctness-P9-N128, max_neighbors=4
+  serial vs strips: byte-identical
+  serial vs blocks: byte-identical
+  strips vs blocks: byte-identical
+Results saved in $HOME/heat-mpi-check/part3/evidence/phase4/cluster.JMCkWy

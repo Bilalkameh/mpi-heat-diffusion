@@ -1,0 +1,2 @@
+$ $HOME/heat-mpi-check/part3-phase4/heat --decomp serial --case 2 --N 2048 --r 0.2 --steps 10 --out $HOME/heat-mpi-check/part3/evidence/phase4/cluster.JMCkWy/correctness-P8-N2048-serial.bin
+decomp=serial P=1 case=2 N=2048 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=4.7683715820312503e-08 final_time=4.76837158203125e-07 t_total=0.056178315 t_comp=0.056178315 t_comm=0

@@ -1,0 +1,2 @@
+$ $HOME/heat-mpi-check/part3-phase4/heat --decomp serial --case V --N 128 --r 0.2 --steps 10 --out $HOME/heat-mpi-check/part3/evidence/phase4/cluster.JMCkWy/correctness-P3-N128-serial.bin
+decomp=serial P=1 case=V N=128 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=1.2207031250000001e-05 final_time=0.0001220703125 t_total=0.00017909999999999999 t_comp=0.00017909999999999999 t_comm=0 err_inf=1.6895497090274603e-07 err_l2_h=8.4477485479539903e-08

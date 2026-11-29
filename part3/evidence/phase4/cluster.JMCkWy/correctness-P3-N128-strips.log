@@ -1,0 +1,15 @@
+$ mpirun --hostfile $HOME/heat-mpi-check/part3/evidence/phase4/cluster.JMCkWy/hosts --wdir $HOME/heat-mpi-check/part3-phase4 --map-by node --rank-by node --bind-to none --mca oob_tcp_if_include tailscale0 --mca pml ob1 --mca btl vader,tcp,self --mca btl_tcp_if_include tailscale0 -np 3 /bin/sh -c '
+rank=$OMPI_COMM_WORLD_RANK
+host=$(hostname -s) || exit 1
+arch=$(uname -m) || exit 1
+printf '"'"'RANK_HOST %s %s %s\n'"'"' "$rank" "$host" "$arch"
+if [ "$rank" = 0 ] && [ "$host" != heat-bilal ]; then
+    echo "rank 0 must run on heat-bilal" >&2
+    exit 1
+fi
+exec "$@"
+' sh $HOME/heat-mpi-check/part3-phase4/heat --decomp strips --case V --N 128 --r 0.2 --steps 10 --out $HOME/heat-mpi-check/part3/evidence/phase4/cluster.JMCkWy/correctness-P3-N128-strips.bin
+RANK_HOST 0 heat-bilal x86_64
+RANK_HOST 2 heat-ali x86_64
+RANK_HOST 1 heat-hady aarch64
+decomp=strips P=3 case=V N=128 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=1.2207031250000001e-05 final_time=0.0001220703125 t_total=0.45786754299999999 t_comp=0.00016180099999985736 t_comm=0.45782150200000005 err_inf=1.6895497090274603e-07 err_l2_h=8.4477485479539903e-08
