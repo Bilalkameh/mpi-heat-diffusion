@@ -1,0 +1,11 @@
+pong from heat-ali ([IP_REDACTED], 59597) via TSMP in 23ms
+PING heat-ali ([IP_REDACTED]) 56(84) bytes of data.
+64 bytes from heat-ali ([IP_REDACTED]): icmp_seq=1 ttl=64 time=21.5 ms
+64 bytes from heat-ali ([IP_REDACTED]): icmp_seq=2 ttl=64 time=39.5 ms
+64 bytes from heat-ali ([IP_REDACTED]): icmp_seq=3 ttl=64 time=32.2 ms
+64 bytes from heat-ali ([IP_REDACTED]): icmp_seq=4 ttl=64 time=32.9 ms
+64 bytes from heat-ali ([IP_REDACTED]): icmp_seq=5 ttl=64 time=45.8 ms
+
+--- heat-ali ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 4010ms
+rtt min/avg/max/mdev = 21.478/34.374/45.820/8.128 ms

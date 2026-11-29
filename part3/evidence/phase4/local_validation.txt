@@ -1,0 +1,6 @@
+PASS normal output: single summary, timings and Case V norms
+PASS zero-step block timings
+PASS opt-in diagnostics and invalid diagnostic flag rejected
+PASS N=512 case=2: serial, strips and blocks byte-identical
+PASS N=2048 case=V: serial, strips and blocks byte-identical
+PASS all local Phase 4 checks

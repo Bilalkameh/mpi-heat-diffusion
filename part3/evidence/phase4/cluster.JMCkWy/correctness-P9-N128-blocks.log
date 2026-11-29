@@ -1,0 +1,30 @@
+$ mpirun --hostfile $HOME/heat-mpi-check/part3/evidence/phase4/cluster.JMCkWy/hosts --wdir $HOME/heat-mpi-check/part3-phase4 --map-by node --rank-by node --bind-to none --mca oob_tcp_if_include tailscale0 --mca pml ob1 --mca btl vader,tcp,self --mca btl_tcp_if_include tailscale0 -np 9 /bin/sh -c '
+rank=$OMPI_COMM_WORLD_RANK
+host=$(hostname -s) || exit 1
+arch=$(uname -m) || exit 1
+printf '"'"'RANK_HOST %s %s %s\n'"'"' "$rank" "$host" "$arch"
+if [ "$rank" = 0 ] && [ "$host" != heat-bilal ]; then
+    echo "rank 0 must run on heat-bilal" >&2
+    exit 1
+fi
+exec "$@"
+' sh $HOME/heat-mpi-check/part3-phase4/heat --decomp blocks --case 2 --N 128 --r 0.2 --steps 10 --out $HOME/heat-mpi-check/part3/evidence/phase4/cluster.JMCkWy/correctness-P9-N128-blocks.bin --dump-block-topology
+RANK_HOST 0 heat-bilal x86_64
+RANK_HOST 3 heat-bilal x86_64
+RANK_HOST 6 heat-bilal x86_64
+RANK_HOST 8 heat-bilal x86_64
+RANK_HOST 1 heat-hady aarch64
+RANK_HOST 4 heat-hady aarch64
+RANK_HOST 2 heat-ali x86_64
+RANK_HOST 7 heat-hady aarch64
+RANK_HOST 5 heat-ali x86_64
+rank=0 Px=3 Py=3 cx=0 cy=0 nx=43 ny=43 x_first=1 x_last=43 y_first=1 y_last=43 left=null right=3 below=null above=1
+rank=8 Px=3 Py=3 cx=2 cy=2 nx=42 ny=42 x_first=86 x_last=127 y_first=86 y_last=127 left=5 right=null below=7 above=null
+rank=3 Px=3 Py=3 cx=1 cy=0 nx=42 ny=43 x_first=44 x_last=85 y_first=1 y_last=43 left=0 right=6 below=null above=4
+rank=1 Px=3 Py=3 cx=0 cy=1 nx=43 ny=42 x_first=1 x_last=43 y_first=44 y_last=85 left=null right=4 below=0 above=2
+rank=4 Px=3 Py=3 cx=1 cy=1 nx=42 ny=42 x_first=44 x_last=85 y_first=44 y_last=85 left=1 right=7 below=3 above=5
+rank=7 Px=3 Py=3 cx=2 cy=1 nx=42 ny=42 x_first=86 x_last=127 y_first=44 y_last=85 left=4 right=null below=6 above=8
+rank=6 Px=3 Py=3 cx=2 cy=0 nx=42 ny=43 x_first=86 x_last=127 y_first=1 y_last=43 left=3 right=null below=null above=7
+rank=2 Px=3 Py=3 cx=0 cy=2 nx=43 ny=42 x_first=1 x_last=43 y_first=86 y_last=127 left=null right=5 below=1 above=null
+rank=5 Px=3 Py=3 cx=1 cy=2 nx=42 ny=42 x_first=44 x_last=85 y_first=86 y_last=127 left=2 right=8 below=4 above=null
+decomp=blocks P=9 case=2 N=128 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=1.2207031250000001e-05 final_time=0.0001220703125 t_total=0.59540938799999998 t_comp=0.00025680000000012637 t_comm=0.5949377859999998

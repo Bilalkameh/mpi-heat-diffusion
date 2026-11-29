@@ -1,0 +1,7 @@
+P	N	strips_ms_per_step	blocks_ms_per_step	rank_hosts
+4	512	702.121	113.201	heat-bilal,heat-hady,heat-ali,heat-bilal
+4	2048	474.373	269.774	heat-bilal,heat-hady,heat-ali,heat-bilal
+4	8192	2395.181	1469.980	heat-bilal,heat-hady,heat-ali,heat-bilal
+8	512	272.920	522.171	heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady
+8	2048	1006.187	551.590	heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady
+8	8192	4015.922	2581.243	heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady

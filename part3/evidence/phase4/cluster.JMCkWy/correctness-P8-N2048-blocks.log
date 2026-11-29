@@ -1,0 +1,28 @@
+$ mpirun --hostfile $HOME/heat-mpi-check/part3/evidence/phase4/cluster.JMCkWy/hosts --wdir $HOME/heat-mpi-check/part3-phase4 --map-by node --rank-by node --bind-to none --mca oob_tcp_if_include tailscale0 --mca pml ob1 --mca btl vader,tcp,self --mca btl_tcp_if_include tailscale0 -np 8 /bin/sh -c '
+rank=$OMPI_COMM_WORLD_RANK
+host=$(hostname -s) || exit 1
+arch=$(uname -m) || exit 1
+printf '"'"'RANK_HOST %s %s %s\n'"'"' "$rank" "$host" "$arch"
+if [ "$rank" = 0 ] && [ "$host" != heat-bilal ]; then
+    echo "rank 0 must run on heat-bilal" >&2
+    exit 1
+fi
+exec "$@"
+' sh $HOME/heat-mpi-check/part3-phase4/heat --decomp blocks --case 2 --N 2048 --r 0.2 --steps 10 --out $HOME/heat-mpi-check/part3/evidence/phase4/cluster.JMCkWy/correctness-P8-N2048-blocks.bin --dump-block-topology
+RANK_HOST 0 heat-bilal x86_64
+RANK_HOST 3 heat-bilal x86_64
+RANK_HOST 6 heat-bilal x86_64
+RANK_HOST 1 heat-hady aarch64
+RANK_HOST 2 heat-ali x86_64
+RANK_HOST 4 heat-hady aarch64
+RANK_HOST 5 heat-ali x86_64
+RANK_HOST 7 heat-hady aarch64
+rank=0 Px=4 Py=2 cx=0 cy=0 nx=512 ny=1024 x_first=1 x_last=512 y_first=1 y_last=1024 left=null right=2 below=null above=1
+rank=6 Px=4 Py=2 cx=3 cy=0 nx=511 ny=1024 x_first=1537 x_last=2047 y_first=1 y_last=1024 left=4 right=null below=null above=7
+rank=3 Px=4 Py=2 cx=1 cy=1 nx=512 ny=1023 x_first=513 x_last=1024 y_first=1025 y_last=2047 left=1 right=5 below=2 above=null
+rank=1 Px=4 Py=2 cx=0 cy=1 nx=512 ny=1023 x_first=1 x_last=512 y_first=1025 y_last=2047 left=null right=3 below=0 above=null
+rank=2 Px=4 Py=2 cx=1 cy=0 nx=512 ny=1024 x_first=513 x_last=1024 y_first=1 y_last=1024 left=0 right=4 below=null above=3
+rank=4 Px=4 Py=2 cx=2 cy=0 nx=512 ny=1024 x_first=1025 x_last=1536 y_first=1 y_last=1024 left=2 right=6 below=null above=5
+rank=5 Px=4 Py=2 cx=2 cy=1 nx=512 ny=1023 x_first=1025 x_last=1536 y_first=1025 y_last=2047 left=3 right=7 below=4 above=null
+rank=7 Px=4 Py=2 cx=3 cy=1 nx=511 ny=1023 x_first=1537 x_last=2047 y_first=1025 y_last=2047 left=5 right=null below=6 above=null
+decomp=blocks P=8 case=2 N=2048 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=4.7683715820312503e-08 final_time=4.76837158203125e-07 t_total=8.4653906659999993 t_comp=0.02127544999999964 t_comm=8.4577659440000019
