@@ -1,0 +1,6 @@
+PASS N=8 P=1 grid=1x1, every interior node owned exactly once
+PASS N=8 P=3 grid=3x1, every interior node owned exactly once
+PASS N=8 P=4 grid=2x2, every interior node owned exactly once
+PASS N=9 P=4 grid=2x2, every interior node owned exactly once
+PASS N=3 P=4 grid=2x2, every interior node owned exactly once
+PASS empty blocks rejected

@@ -1,0 +1,13 @@
+# Preserve build instructions and experimental evidence
+!Makefile
+!evidence/**/*.log
+
+# Compiled solver
+heat
+
+# Python generated files
+__pycache__/
+*.pyc
+
+# Duplicate archives
+*.zip
