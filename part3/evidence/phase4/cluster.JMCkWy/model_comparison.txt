@@ -1,0 +1,21 @@
+Part 0 fitted link parameters (decimal MB/s)
+hady-local.csv: latency_ms=0.000331 bandwidth_MB_s=5934.479237
+hady-bilal.csv: latency_ms=8.828633 bandwidth_MB_s=0.106480
+hady-ali.csv: latency_ms=20.145221 bandwidth_MB_s=0.126974
+bilal-ali.csv: latency_ms=91.371916 bandwidth_MB_s=0.162258
+bilal-ali-run2.csv: latency_ms=18.343888 bandwidth_MB_s=0.274494
+
+Estimates in ms/step; max over ranks, one fitted cost per face.
+P	N	scenario	strips_pred	blocks_pred	predicted_faster	strips_obs	blocks_obs	observed_faster	rank_hosts
+4	512	bilal-ali.csv	169.132	207.938	strips	702.121	113.201	blocks	heat-bilal,heat-hady,heat-ali,heat-bilal
+4	512	bilal-ali-run2.csv	99.838	56.050	blocks	702.121	113.201	blocks	heat-bilal,heat-hady,heat-ali,heat-bilal
+4	2048	bilal-ali.csv	341.638	283.670	blocks	474.373	269.774	blocks	heat-bilal,heat-hady,heat-ali,heat-bilal
+4	2048	bilal-ali-run2.csv	312.016	171.452	blocks	474.373	269.774	blocks	heat-bilal,heat-hady,heat-ali,heat-bilal
+4	8192	bilal-ali.csv	1160.727	633.061	blocks	2395.181	1469.980	blocks	heat-bilal,heat-hady,heat-ali,heat-bilal
+4	8192	bilal-ali-run2.csv	1160.727	633.061	blocks	2395.181	1469.980	blocks	heat-bilal,heat-hady,heat-ali,heat-bilal
+8	512	bilal-ali.csv	169.132	237.951	strips	272.920	522.171	strips	heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady
+8	512	bilal-ali-run2.csv	99.838	92.547	blocks	272.920	522.171	strips	heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady
+8	2048	bilal-ali.csv	355.170	344.114	blocks	1006.187	551.590	blocks	heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady
+8	2048	bilal-ali-run2.csv	312.016	222.829	blocks	1006.187	551.590	blocks	heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady
+8	8192	bilal-ali.csv	1160.727	802.113	blocks	4015.922	2581.243	blocks	heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady
+8	8192	bilal-ali-run2.csv	1160.727	743.960	blocks	4015.922	2581.243	blocks	heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady,heat-ali,heat-bilal,heat-hady
