@@ -114,3 +114,47 @@ Numerical results and binary temperature fields are preserved.
     sha256sum -c phase4_package.sha256
     sha256sum -c evidence/phase4/phase4_completed.sha256
 
+
+## Why corner ghost cells are unnecessary
+
+The five-point stencil accesses the central grid point
+and its four immediate horizontal and vertical neighbors.
+Consequently, only the four edge ghost layers need to
+be exchanged between adjacent blocks.
+
+Diagonal values are never accessed. Exchanging corner
+ghost cells would therefore introduce unnecessary
+communication overhead.
+
+A nine-point stencil additionally accesses the four
+diagonal neighbors and would require corner ghost values.
+
+## Agreement between predictions and measurements
+
+| P | N | Prediction 1 | Prediction 2 | Observed winner |
+|---|---|---|---|---|
+| 4 | 512 | Strips | Blocks | Blocks |
+| 4 | 2048 | Blocks | Blocks | Blocks |
+| 4 | 8192 | Blocks | Blocks | Blocks |
+| 8 | 512 | Strips | Blocks | Strips |
+| 8 | 2048 | Blocks | Blocks | Blocks |
+| 8 | 8192 | Blocks | Blocks | Blocks |
+
+Both historical network scenarios correctly predicted
+the faster decomposition in five of six configurations.
+
+Both scenarios agreed with measurements for every tested
+configuration with N=2048 or N=8192.
+
+For N=512, the winner depended on process count and
+network conditions because message latency and the number
+of communication partners become more significant relative
+to the communicated data volume.
+
+The model generally underestimated absolute communication
+times. Possible explanations include network contention,
+blocking communication delays, datatype processing and
+variations in network latency and bandwidth.
+
+These measurements are preliminary single-run comparisons,
+rather than repeated scaling benchmarks.
