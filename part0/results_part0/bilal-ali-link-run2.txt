@@ -1,0 +1,4 @@
+pong from heat-ali (100.104.163.102) via DERP(fra) in 510ms
+pong from heat-ali (100.104.163.102) via DERP(fra) in 154ms
+pong from heat-ali (100.104.163.102) via DERP(fra) in 206ms
+pong from heat-ali (100.104.163.102) via ************************* in 48ms

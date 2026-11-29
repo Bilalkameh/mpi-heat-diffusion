@@ -1,0 +1,10 @@
+pong from heat-bilal (100.95.68.115) via DERP(par) in 1.697s
+pong from heat-bilal (100.95.68.115) via DERP(par) in 128ms
+pong from heat-bilal (100.95.68.115) via DERP(par) in 129ms
+pong from heat-bilal (100.95.68.115) via DERP(par) in 128ms
+pong from heat-bilal (100.95.68.115) via DERP(par) in 126ms
+pong from heat-bilal (100.95.68.115) via DERP(par) in 122ms
+pong from heat-bilal (100.95.68.115) via DERP(par) in 126ms
+pong from heat-bilal (100.95.68.115) via DERP(par) in 123ms
+pong from heat-bilal (100.95.68.115) via DERP(par) in 122ms
+pong from heat-bilal (100.95.68.115) via DERP(par) in 129ms
