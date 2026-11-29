@@ -1,0 +1,42 @@
+mpi@heat-bilal:~/heat-mpi-check/solver$ make -B
+g++ -std=c++17 -O2 -ffp-contract=off main.cpp -o heat
+mpi@heat-bilal:~/heat-mpi-check/solver$ ./heat --case 1 --N 2 --steps 2 --r 0.2 --out check1.bin
+decomp=serial P=1 case=1 N=2 steps=2 r=0.2 r_actual=0.2 dt=0.05 T=0.1 t_total=2.06e-07 t_comp=2.06e-07 t_comm=0
+mpi@heat-bilal:~/heat-mpi-check/solver$ python3 - <<'PY'
+import struct
+
+with open("check1.bin", "rb") as f:
+    x = struct.unpack("<9d", f.read())
+
+print("center =", x[4])
+PY
+center = 0.96
+mpi@heat-bilal:~/heat-mpi-check/solver$ ./heat --case 2 --N 2 --steps 2 --r 0.2 --out check2.bin
+decomp=serial P=1 case=2 N=2 steps=2 r=0.2 r_actual=0.2 dt=0.05 T=0.1 t_total=2.16e-07 t_comp=2.16e-07 t_comm=0
+mpi@heat-bilal:~/heat-mpi-check/solver$ python3 - <<'PY'
+import struct
+
+with open("check2.bin", "rb") as f:
+    x = struct.unpack("<9d", f.read())
+
+print("center =", x[4])
+PY
+center = 0.48
+mpi@heat-bilal:~/heat-mpi-check/solver$ ./heat --case V --N 2 --r 0.2 --T 0.08 --out checkV.bin
+decomp=serial P=1 case=V N=2 steps=2 r=0.2 r_actual=0.16 dt=0.04 T=0.08 t_total=2.02e-07 t_comp=2.02e-07 t_comm=0 err_inf=0.076553 err_l2_h=0.0382765
+mpi@heat-bilal:~/heat-mpi-check/solver$ python3 - <<'PY'
+import struct
+
+with open("checkV.bin", "rb") as f:
+    x = struct.unpack("<9d", f.read())
+
+print("center =", x[4])
+PY
+center = 0.1296
+mpi@heat-bilal:~/heat-mpi-check/solver$ ./heat --case 2 --N 2 --steps 1 --r 0.26
+r=0.26 must satisfy 0 < r <= 0.25 for the 2D explicit scheme
+mpi@heat-bilal:~/heat-mpi-check/solver$ ./heat --case 2 --N 4 --steps 2 --out test.bin
+stat -c "%s bytes" test.bin
+decomp=serial P=1 case=2 N=4 steps=2 r=0.2 r_actual=0.2 dt=0.0125 T=0.025 t_total=4.11e-07 t_comp=4.11e-07 t_comm=0
+200 bytes
+
