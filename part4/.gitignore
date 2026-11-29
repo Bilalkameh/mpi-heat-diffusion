@@ -1,0 +1,9 @@
+# Keep recorded experimental logs even if ignored at repository root.
+!results/*.log
+!results/**/*.log
+runner.lock
+__pycache__/
+*.pyc
+.part4-build/
+heat
+*.zip
