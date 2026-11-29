@@ -1,0 +1,7 @@
+PASS N=8 P=4: all cases and time configurations
+PASS N=9 P=4: all cases and time configurations
+PASS N=8 P=3: all cases and time configurations
+PASS N=8 P=1: all cases and time configurations
+PASS N=3 P=4: all cases and time configurations
+PASS 75 byte-for-byte comparisons against each solver
+PASS Case V norms without --out

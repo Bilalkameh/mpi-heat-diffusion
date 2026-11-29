@@ -605,7 +605,101 @@ void verify_block_markers(const std::vector<double>& markers, std::size_t N,
     }
 }
 
-// Phase 2: local initialization and halo diagnostics; no time stepping yet.
+struct GatheredBlocks {
+    std::vector<double> values;
+    std::vector<int> displacements;
+};
+
+GatheredBlocks gather_owned_blocks(const std::vector<double>& current,
+                                  std::size_t width,
+                                  const Strip& columns, const Strip& rows,
+                                  std::size_t interior, const int dims[2],
+                                  int rank, int size, MPI_Comm cart) {
+    // The topology check guarantees interior >= 1.
+    const auto int_limit = static_cast<std::size_t>(INT_MAX);
+    if (interior > int_limit / interior)
+        throw std::length_error("Packed block field exceeds MPI_Gatherv int limits");
+
+    const std::size_t nx = columns.rows;
+    const std::size_t ny = rows.rows;
+    std::vector<double> send(nx * ny);
+    for (std::size_t j = 1; j <= ny; ++j) {
+        std::copy_n(current.data() + idx(1, j, width), nx,
+                    send.data() + idx(0, j - 1, nx));
+    }
+
+    GatheredBlocks gathered;
+    std::vector<int> counts;
+
+    if (rank == 0) {
+        counts.resize(size);
+        gathered.displacements.resize(size);
+        gathered.values.resize(interior * interior);
+
+        std::size_t offset = 0;
+        for (int source = 0; source < size; ++source) {
+            int coords[2] = {};
+            MPI_Cart_coords(cart, source, 2, coords);
+            const Strip x = strip_for_rank(interior, coords[0], dims[0]);
+            const Strip y = strip_for_rank(interior, coords[1], dims[1]);
+            const std::size_t count = x.rows * y.rows;
+
+            counts[source] = static_cast<int>(count);
+            gathered.displacements[source] = static_cast<int>(offset);
+            offset += count;
+        }
+    }
+
+    MPI_Gatherv(send.data(), static_cast<int>(send.size()), MPI_DOUBLE,
+                rank == 0 ? gathered.values.data() : nullptr,
+                rank == 0 ? counts.data() : nullptr,
+                rank == 0 ? gathered.displacements.data() : nullptr,
+                MPI_DOUBLE, 0, cart);
+
+    return gathered;
+}
+
+std::vector<double> reconstruct_block_field(const Options& opt,
+                                            const GatheredBlocks& gathered,
+                                            const int dims[2], int size,
+                                            MPI_Comm cart) {
+    const std::size_t N = opt.N;
+    const std::size_t width = N + 1;
+    const std::size_t interior = N - 1;
+
+    std::vector<double> field;
+    if (width > field.max_size() / width)
+        throw std::length_error("Global grid is too large");
+    field.resize(width * width, 0.0);
+
+    if (opt.case_id != 'V') {
+        for (std::size_t k = 0; k < width; ++k) {
+            field[idx(k, 0, width)] = 1.0;
+            field[idx(k, N, width)] = 1.0;
+            if (opt.case_id == '1') {
+                field[idx(0, k, width)] = 1.0;
+                field[idx(N, k, width)] = 1.0;
+            }
+        }
+    }
+
+    for (int source = 0; source < size; ++source) {
+        int coords[2] = {};
+        MPI_Cart_coords(cart, source, 2, coords);
+        const Strip x = strip_for_rank(interior, coords[0], dims[0]);
+        const Strip y = strip_for_rank(interior, coords[1], dims[1]);
+        const double* block = gathered.values.data() + gathered.displacements[source];
+
+        for (std::size_t j = 0; j < y.rows; ++j) {
+            std::copy_n(block + idx(0, j, x.rows), x.rows,
+                        field.data() + idx(x.first, y.first + j, width));
+        }
+    }
+
+    return field;
+}
+
+// Phase 3: block heat solver with local halos and optional global output.
 void solve_blocks(const Options& opt, int rank, int size) {
     int dims[2] = {0, 0};
     MPI_Dims_create(size, 2, dims);
@@ -617,6 +711,9 @@ void solve_blocks(const Options& opt, int rank, int size) {
         throw std::invalid_argument(
             "Empty blocks: each process-grid dimension must be <= N-1");
     }
+
+    const double h = 1.0 / static_cast<double>(opt.N);
+    const TimeGrid time = choose_time_grid(opt, h);
 
     // Dimension 0 = x (columns), dimension 1 = y (rows).
     const int periods[2] = {0, 0};
@@ -710,8 +807,62 @@ void solve_blocks(const Options& opt, int rank, int size) {
                     rank, opt.check_block_halos.c_str());
     }
 
+    for (int step = 0; step < time.steps; ++step) {
+        exchange_block_rows(current, width, nx, ny, below, above, cart);
+        exchange_block_columns(current, width, nx, left, right, column_type, cart);
+
+        update_owned_rows(current, next, width, ny, time.r_actual);
+        current.swap(next);
+    }
+
+    std::vector<double> field;
+    if (opt.output) {
+        const GatheredBlocks gathered = gather_owned_blocks(
+            current, width, columns, rows, interior, dims, rank, size, cart);
+        if (rank == 0)
+            field = reconstruct_block_field(opt, gathered, dims, size, cart);
+    }
+
+    double max_error = 0.0;
+    double sum_squared_error = 0.0;
+    if (opt.case_id == 'V') {
+        double local_max = 0.0;
+        double local_sum = 0.0;
+
+        for (std::size_t j = 1; j <= ny; ++j) {
+            const std::size_t global_j = rows.first + j - 1;
+            for (std::size_t i = 1; i <= nx; ++i) {
+                const std::size_t global_i = columns.first + i - 1;
+                const double exact = exact_v(global_i * h, global_j * h, time.final_time);
+                const double error = current[idx(i, j, width)] - exact;
+                local_max = std::max(local_max, std::abs(error));
+                local_sum += error * error;
+            }
+        }
+
+        MPI_Reduce(&local_max, &max_error, 1, MPI_DOUBLE, MPI_MAX, 0, cart);
+        MPI_Reduce(&local_sum, &sum_squared_error, 1, MPI_DOUBLE, MPI_SUM, 0, cart);
+    }
+
     MPI_Type_free(&column_type);
     MPI_Comm_free(&cart);
+
+    if (rank == 0) {
+        if (opt.output)
+            write_field(*opt.output, field);
+
+        std::cout << std::setprecision(std::numeric_limits<double>::max_digits10)
+                  << "decomp=blocks P=" << size << " case=" << opt.case_id
+                  << " N=" << opt.N << " steps=" << time.steps
+                  << " r_requested=" << opt.r << " r_actual=" << time.r_actual
+                  << " dt=" << time.dt << " final_time=" << time.final_time;
+
+        if (opt.case_id == 'V') {
+            std::cout << " err_inf=" << max_error
+                      << " err_l2_h=" << std::sqrt(h * h * sum_squared_error);
+        }
+        std::cout << '\n';
+    }
 }
 
 int main(int argc, char* argv[]) {
