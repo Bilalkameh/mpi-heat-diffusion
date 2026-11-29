@@ -1,0 +1,61 @@
+mode,n,p,status,node_hosts,slot_hosts,measured,model,model_1us,repeat_ranges_overlap
+blocks,512,1,identical rank placement,heat-hady,heat-hady,,,,
+blocks,512,2,comparable,heat-hady;heat-bilal,heat-hady;heat-hady,1422.20793587859,1037.3527438646786,843.7550107336384,False
+blocks,512,3,comparable,heat-hady;heat-bilal;heat-ali,heat-hady;heat-hady;heat-hady,1874.7639398909866,1535.0594881538402,1248.4146423192535,False
+blocks,512,4,comparable,heat-hady;heat-bilal;heat-ali;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady,4275.56182843275,3062.8842165386886,1622.785003028945,False
+blocks,512,5,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal,1.5707371582941891,1.1086188549639302,1.0,False
+blocks,512,6,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal,1.5972038581191026,2.3911985107688585,1.6631123635119895,False
+blocks,512,7,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal,1.1609359638827645,1.1085626763455922,1.0,True
+blocks,512,8,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal,1.5460489616081494,2.2972085288486075,1.4955579838337014,True
+blocks,512,9,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali,0.6982054723994433,1.1621040865367809,0.9166364522517428,False
+blocks,512,10,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali;heat-ali,1.5385023107073452,2.2390018989700833,1.3981075462964916,True
+blocks,2048,1,identical rank placement,heat-hady,heat-hady,,,,
+blocks,2048,2,comparable,heat-hady;heat-bilal,heat-hady;heat-hady,183.39129326370286,212.43250031332326,201.00873191029257,False
+blocks,2048,3,comparable,heat-hady;heat-bilal;heat-ali,heat-hady;heat-hady;heat-hady,245.26494402946605,320.4913791122065,303.20221643479783,False
+blocks,2048,4,comparable,heat-hady;heat-bilal;heat-ali;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady,410.5584548757501,452.0842255264122,405.7360098057401,False
+blocks,2048,5,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal,2.126217309769545,1.0000098602911038,1.0000104240872778,False
+blocks,2048,6,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal,2.0858772086491935,1.7281509179179844,1.66183646247306,False
+blocks,2048,7,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal,2.8030937302541687,1.000009536356598,1.0000100822857572,False
+blocks,2048,8,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal,2.13504990826118,1.605696597759564,1.4967380943908821,True
+blocks,2048,9,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali,0.8768837474286867,1.0240874421154493,0.918129189141768,True
+blocks,2048,10,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali;heat-ali,2.1290739180022378,1.532022452372538,1.3979992670442467,False
+blocks,8192,1,identical rank placement,heat-hady,heat-hady,,,,
+blocks,8192,2,comparable,heat-hady;heat-bilal,heat-hady;heat-hady,44.021144598339454,47.05800691625439,46.419117191085704,False
+blocks,8192,3,comparable,heat-hady;heat-bilal;heat-ali,heat-hady;heat-hady;heat-hady,77.86776093508836,69.7724322203676,68.81316870275631,False
+blocks,8192,4,comparable,heat-hady;heat-bilal;heat-ali;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady,123.21921667380889,93.7607226858036,91.20113330005438,False
+blocks,8192,5,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal,1.8900587307086991,1.0,1.0,False
+blocks,8192,6,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal,2.61326265191617,1.6573765612616242,1.647823643773937,False
+blocks,8192,7,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal,2.702430724130311,1.0,1.0,False
+blocks,8192,8,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal,2.9940288218728575,1.5033224646275862,1.48937079060147,False
+blocks,8192,9,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali,0.9780934185412766,0.943195726774998,0.9135790606456404,True
+blocks,8192,10,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali;heat-ali,2.9814934514668736,1.4099874277701316,1.3933404578516282,False
+strips,512,1,identical rank placement,heat-hady,heat-hady,,,,
+strips,512,2,comparable,heat-hady;heat-bilal,heat-hady;heat-hady,1369.0467504149747,1040.586625454715,847.0003386980562,False
+strips,512,3,comparable,heat-hady;heat-bilal;heat-ali,heat-hady;heat-hady;heat-hady,2225.886696905289,1539.8039361857172,1253.184182817122,False
+strips,512,4,comparable,heat-hady;heat-bilal;heat-ali;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady,3908.203010404616,2253.1082515011376,1655.1500028843545,False
+strips,512,5,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal,1.4671097271344464,1.107762896279499,1.0,True
+strips,512,6,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal,1.292429291789348,1.1077299746105813,1.0,False
+strips,512,7,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal,1.5626809759362223,1.1077067313205882,1.0,False
+strips,512,8,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal,1.3104346512119571,1.1076892964275942,1.0,False
+strips,512,9,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali,1.4550113045552018,1.1076757345176655,1.0,False
+strips,512,10,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali;heat-ali,1.7548200256105342,1.1076641090221098,1.0,False
+strips,2048,1,identical rank placement,heat-hady,heat-hady,,,,
+strips,2048,2,comparable,heat-hady;heat-bilal,heat-hady;heat-hady,187.14114207306025,212.62621318313495,201.2024846376317,False
+strips,2048,3,comparable,heat-hady;heat-bilal;heat-ali,heat-hady;heat-hady;heat-hady,239.35797351289162,320.7839803710463,303.49490898689805,False
+strips,2048,4,comparable,heat-hady;heat-bilal;heat-ali;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady,540.0645016721616,429.88854172055323,406.6828230918579,False
+strips,2048,5,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal,2.037092617597477,1.0000098512216051,1.0000104139515007,False
+strips,2048,6,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal,2.137883433938224,1.0,1.0,True
+strips,2048,7,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal,2.8856058802655546,1.0000095275750964,1.0000100724705623,False
+strips,2048,8,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal,3.067262006331626,1.0,1.0,False
+strips,2048,9,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali,4.021474108835202,1.0000092831861302,1.0000098144480252,False
+strips,2048,10,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali;heat-ali,4.080196509352521,1.0,1.0,False
+strips,8192,1,identical rank placement,heat-hady,heat-hady,,,,
+strips,8192,2,comparable,heat-hady;heat-bilal,heat-hady;heat-hady,45.09316250118789,47.068872875774076,46.429983275270466,False
+strips,8192,3,comparable,heat-hady;heat-bilal;heat-ali,heat-hady;heat-hady;heat-hady,74.1208132603356,69.7887403021234,68.82947706555255,False
+strips,8192,4,comparable,heat-hady;heat-bilal;heat-ali;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady,169.79561019661313,92.51852526855308,91.23851290525121,False
+strips,8192,5,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal,2.4520382683463695,1.0,1.0,False
+strips,8192,6,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal,2.7031321379241224,1.0,1.0,False
+strips,8192,7,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal,3.3269403062338054,1.0,1.0,False
+strips,8192,8,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal,3.7149749586251444,1.0,1.0,False
+strips,8192,9,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-hady,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali,3.7691625413665246,1.0,1.0,False
+strips,8192,10,comparable,heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-ali;heat-hady;heat-bilal;heat-hady;heat-bilal,heat-hady;heat-hady;heat-hady;heat-hady;heat-bilal;heat-bilal;heat-bilal;heat-bilal;heat-ali;heat-ali,4.324932951185227,1.0,1.0,False

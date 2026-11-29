@@ -1,0 +1,10 @@
+N,scenario,best_local_config,best_local_speedup,best_distributed_config,best_distributed_speedup,distributed_vs_local_speedup,distributed_beats_serial,distributed_beats_local
+512,measured,strips/slot/P=4,2.6849633053378503,strips/node/P=2,0.0010034108229826798,0.00037371491110803844,False,False
+512,predicted,strips/slot/P=4,3.8171344537713408,blocks/slot/P=10,0.0031690211070522925,0.0008302094530417418,False,False
+512,predicted_1us,strips/slot/P=4,3.8171344537713408,blocks/slot/P=10,0.004622172245156829,0.0012109010832956403,False,False
+2048,measured,strips/slot/P=4,2.8812824169868425,blocks/slot/P=10,0.010560496342220846,0.003665206950891226,False,False
+2048,predicted,strips/slot/P=4,4.123393750656001,blocks/slot/P=10,0.018231256687779016,0.004421420264528112,False,False
+2048,predicted_1us,strips/slot/P=4,4.123393750656001,blocks/slot/P=10,0.02031569209402821,0.004926934782979709,False,False
+8192,measured,strips/slot/P=4,3.498360717759905,blocks/slot/P=6,0.0597403694359371,0.01707667512176688,False,False
+8192,predicted,strips/slot/P=4,4.013490343832708,blocks/slot/P=10,0.08603956772741654,0.021437591810736116,False,False
+8192,predicted_1us,strips/slot/P=4,4.013490343832708,blocks/slot/P=10,0.0884671398897286,0.022042444932170023,False,False
