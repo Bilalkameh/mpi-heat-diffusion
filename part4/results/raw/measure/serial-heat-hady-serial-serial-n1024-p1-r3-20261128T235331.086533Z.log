@@ -1,0 +1,17 @@
+$ /bin/sh -c 'set -eu
+host=$(hostname -s)
+rank=${OMPI_COMM_WORLD_RANK:-0}
+printf "P4_RANK %s %s\n" "$rank" "$host"
+case "$host" in
+heat-hady) exe=$HOME/heat-mpi-check/part3-final/.part4-build/heat-hady/fb60421acd12e49dbb42f1d628d731ef74c0d57505aeeaa0928b1fba2e40cdd3/heat ;;
+heat-bilal) exe=$HOME/heat-mpi-check/part3-final/.part4-build/heat-bilal/fab46d95b77190bfbc830d061b332def68647dc29c232d71c0dae11647d11c2b/heat ;;
+heat-ali) exe=$HOME/heat-mpi-check/part3-final/.part4-build/heat-ali/55aab250f42a61765f06c51f4cc43ad4145652136325bbc70432943e2e2dccf3/heat ;;
+*) exit 79 ;;
+esac
+exec timeout -k 5 1800 "$exe" "$@"' rank-wrapper --decomp serial --case 2 --N 1024 --r 0.24 --steps 50
+[stdout]
+P4_RANK 0 heat-hady
+decomp=serial P=1 case=2 N=1024 steps=50 r_requested=0.23999999999999999 r_actual=0.23999999999999999 dt=2.2888183593749999e-07 final_time=1.1444091796875e-05 t_total=0.037660804999999999 t_comp=0.037660804999999999 t_comm=0
+[stderr]
+
+[exit=0 wall_s=0.134685009 interrupted=NoneType]

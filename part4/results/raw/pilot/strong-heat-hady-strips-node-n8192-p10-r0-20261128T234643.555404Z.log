@@ -1,0 +1,26 @@
+$ mpirun -np 10 --hostfile $HOME/heat-mpi-check/part4-results/hosts --wdir $HOME/heat-mpi-check/part3-final --nooversubscribe --map-by node --rank-by node --bind-to none --mca plm_rsh_agent 'ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2' --mca oob_tcp_if_include tailscale0 --mca pml ob1 --mca btl vader,tcp,self --mca btl_tcp_if_include tailscale0 /bin/sh -c 'set -eu
+host=$(hostname -s)
+rank=${OMPI_COMM_WORLD_RANK:-0}
+printf "P4_RANK %s %s\n" "$rank" "$host"
+case "$host" in
+heat-hady) exe=$HOME/heat-mpi-check/part3-final/.part4-build/heat-hady/fb60421acd12e49dbb42f1d628d731ef74c0d57505aeeaa0928b1fba2e40cdd3/heat ;;
+heat-bilal) exe=$HOME/heat-mpi-check/part3-final/.part4-build/heat-bilal/fab46d95b77190bfbc830d061b332def68647dc29c232d71c0dae11647d11c2b/heat ;;
+heat-ali) exe=$HOME/heat-mpi-check/part3-final/.part4-build/heat-ali/55aab250f42a61765f06c51f4cc43ad4145652136325bbc70432943e2e2dccf3/heat ;;
+*) exit 79 ;;
+esac
+exec timeout -k 5 1800 "$exe" "$@"' rank-wrapper --decomp strips --case 2 --N 8192 --r 0.24 --steps 3
+[stdout]
+P4_RANK 0 heat-hady
+P4_RANK 3 heat-hady
+P4_RANK 6 heat-hady
+P4_RANK 8 heat-hady
+P4_RANK 2 heat-ali
+P4_RANK 5 heat-ali
+P4_RANK 1 heat-bilal
+P4_RANK 4 heat-bilal
+P4_RANK 7 heat-bilal
+P4_RANK 9 heat-bilal
+decomp=strips P=10 case=2 N=8192 steps=3 r_requested=0.23999999999999999 r_actual=0.23999999999999999 dt=3.5762786865234374e-09 final_time=1.0728836059570312e-08 t_total=19.085129387999999 t_comp=0.045342388999999983 t_comm=19.039785279999997
+[stderr]
+
+[exit=0 wall_s=21.6782672 interrupted=NoneType]

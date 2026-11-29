@@ -1,0 +1,7 @@
+{
+  "measured_phase_estimate_seconds": 15880.320824995373,
+  "note": "Excludes preflight, retries, correctness and plotting. Network conditions can change.",
+  "pilot_plus_full_measurement_seconds": 16538.6693374725,
+  "recorded_pilot_wall_seconds": 658.348512477125,
+  "remaining_measurement_seconds": 15880.320824995373
+}

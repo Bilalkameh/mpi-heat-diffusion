@@ -1,0 +1,47 @@
+{
+  "assumptions": [
+    "Symmetric one-way link model: latency + payload_bytes * seconds_per_byte. Small-message latency is the median through 128 B. The large-message slope is a least-squares fit from 1 MiB upward with that latency fixed.",
+    "The Hady same-VM measurement is a proxy for all intra-VM traffic. The default Ali/Bilal link uses the repeat, bilal-ali-run2.csv. The original bilal-ali.csv is retained as a separately fitted observation of link variability.",
+    "Each axis uses two successive Sendrecv calls. In each call the simultaneous send and receive cost the larger one-way link time. A missing peer costs zero. Blocks exchange rows before columns. Each rank's work and exchange times add; the maximum rank time estimates the step.",
+    "Each rank uses its VM's serial seconds per updated cell at an equivalent square grid size (1 + square root of owned cell count). Interpolate linearly in log N between measured sizes and clamp outside that range. This approximates cache effects and omits shared memory bandwidth contention, strided datatype overhead, MPI software overhead, and synchronization delays between ranks.",
+    "The 1 microsecond interconnect scenario changes inter-VM latency only. It preserves measured bandwidth, host compute rates, placement, and intra-VM costs."
+  ],
+  "files": {
+    "bilal-ali-run2.csv": {
+      "bandwidth_bytes_per_s": 274493.79833129,
+      "latency_s": 0.018343888115,
+      "seconds_per_byte": 3.643069555958009e-06,
+      "sha256": "c364b4682bcfc1b6c343044e787b70e0a654de078e2241de88ea6bccf3d4b74b"
+    },
+    "bilal-ali.csv": {
+      "bandwidth_bytes_per_s": 162257.8252754908,
+      "latency_s": 0.09137191623,
+      "seconds_per_byte": 6.163030955839213e-06,
+      "sha256": "46c1b013346948eaa477e3f75da9695b48c374edd96c7e36a35266fdc2a7d919"
+    },
+    "hady-ali.csv": {
+      "bandwidth_bytes_per_s": 126974.35881194,
+      "latency_s": 0.020145221225,
+      "seconds_per_byte": 7.875605825906052e-06,
+      "sha256": "1f90764a21802b70ed5b2f3b966f8652bb1c9792b0022e394e6784cc5dc7e088"
+    },
+    "hady-bilal.csv": {
+      "bandwidth_bytes_per_s": 106479.644571477,
+      "latency_s": 0.00882863319,
+      "seconds_per_byte": 9.391466359832993e-06,
+      "sha256": "ffa49fe8d61cd75cf12b9adf2f2ab5baad36368441e4da1b736b5ee84dfc25eb"
+    },
+    "hady-local.csv": {
+      "bandwidth_bytes_per_s": 5934479236.547773,
+      "latency_s": 3.30625e-07,
+      "seconds_per_byte": 1.685067821690996e-10,
+      "sha256": "aaedce4714da935e2d18012b77c32253f6394f6a73f0ad0f1509e6a42fe344b9"
+    }
+  },
+  "selected": {
+    "heat-ali|heat-bilal": "bilal-ali-run2.csv",
+    "heat-ali|heat-hady": "hady-ali.csv",
+    "heat-bilal|heat-hady": "hady-bilal.csv",
+    "same-host": "hady-local.csv"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "case": "2",
+  "network_sha256": {
+    "bilal-ali-run2.csv": "c364b4682bcfc1b6c343044e787b70e0a654de078e2241de88ea6bccf3d4b74b",
+    "bilal-ali.csv": "46c1b013346948eaa477e3f75da9695b48c374edd96c7e36a35266fdc2a7d919",
+    "hady-ali.csv": "1f90764a21802b70ed5b2f3b966f8652bb1c9792b0022e394e6784cc5dc7e088",
+    "hady-bilal.csv": "ffa49fe8d61cd75cf12b9adf2f2ab5baad36368441e4da1b736b5ee84dfc25eb",
+    "hady-local.csv": "aaedce4714da935e2d18012b77c32253f6394f6a73f0ad0f1509e6a42fe344b9"
+  },
+  "pilot_steps": 3,
+  "r": 0.24,
+  "repeats": 3,
+  "root": "$HOME/heat-mpi-check/part3-final",
+  "schema": 1,
+  "slots": {
+    "heat-ali": 2,
+    "heat-bilal": 4,
+    "heat-hady": 4
+  },
+  "steps": 50,
+  "weak_side": 1024
+}

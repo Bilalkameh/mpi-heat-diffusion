@@ -1,0 +1,22 @@
+{
+  "case": "2",
+  "halo_share": 0.0,
+  "host": "heat-ali",
+  "hosts": "heat-ali",
+  "key": "serial-heat-ali-serial-serial-n4096-p1-r1",
+  "mapping": "serial",
+  "mode": "serial",
+  "n": 4096,
+  "p": 1,
+  "r": 0.24,
+  "raw_log": "raw/measure/serial-heat-ali-serial-serial-n4096-p1-r1-20261128T235034.844381Z.log",
+  "repeat": 1,
+  "stage": "measure",
+  "steps": 50,
+  "study": "serial",
+  "t_comm": 0.0,
+  "t_comp": 1.450504546,
+  "t_total": 1.450504546,
+  "utc": "20261128T235037.917114Z",
+  "wall": 3.0724857700406574
+}

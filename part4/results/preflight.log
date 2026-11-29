@@ -1,0 +1,507 @@
+$ timeout -k 5 1800 python3 -c '
+import fcntl, hashlib, json, os, platform, shlex, shutil, subprocess, sys, tempfile
+from pathlib import Path
+root, machine, capacity, expected, hosts, ssh = sys.argv[1:]
+root, expected, hosts, ssh = Path(root), json.loads(expected), json.loads(hosts), json.loads(ssh)
+env = dict(PATH=os.environ.get("PATH", os.defpath), HOME=os.path.expanduser("~"), LANG="C", LC_ALL="C")
+if "SSH_AUTH_SOCK" in os.environ:
+    env["SSH_AUTH_SOCK"] = os.environ["SSH_AUTH_SOCK"]
+def run(args, limit=20):
+    return subprocess.check_output(args, text=True, env=env, timeout=limit).strip()
+def digest(path):
+    with open(path, "rb") as f:
+        h = hashlib.sha256()
+        for block in iter(lambda: f.read(1048576), b""):
+            h.update(block)
+    return h.hexdigest()
+def check(ok, message):
+    if not ok: raise SystemExit(machine + ": " + message)
+check(run(["hostname", "-s"]) == machine, "unexpected hostname")
+check(platform.system() == "Linux", "expected Linux project VM")
+cpus = len(os.sched_getaffinity(0))
+check(cpus >= int(capacity), "insufficient CPU slots")
+run(["ip", "link", "show", "dev", "tailscale0"])
+for peer in hosts:
+    if peer == machine: continue
+    addr = run(["getent", "ahostsv4", peer]).split()[0]
+    route = run(["ip", "-4", "route", "get", addr]).split()
+    check(any(route[i:i+2] == ["dev", "tailscale0"] for i in range(len(route)-1)),
+          "route to " + peer + " does not use tailscale0")
+    check(run([*ssh, peer, "hostname -s"]) == peer, "wrong SSH endpoint for " + peer)
+for name, value in expected.items():
+    check(digest(root/name) == value, "archive checksum mismatch: " + str(root/name))
+includes = (root/"phase4_package.sha256").read_text().splitlines()
+check(any(l.split() == [expected["main.cpp"], "main.cpp"] for l in includes), "source missing from package manifest")
+compiler = shlex.split(run(["mpic++", "--showme:command"]))
+check(bool(compiler), "empty MPI compiler command")
+cc = shutil.which(compiler[0], path=env["PATH"])
+check(cc is not None, "cannot resolve compiler " + compiler[0])
+mpi = run(["mpirun", "--version"]).splitlines()[0]
+check("Open MPI" in mpi or "OpenRTE" in mpi, "Open MPI launcher required by the project")
+flags = "-std=c++17 -O2 -ffp-contract=off"
+data = dict(host=machine, arch=platform.machine(), slots=int(capacity), cpus=cpus,
+            os=platform.release(), source_sha256=expected["main.cpp"], makefile_sha256=expected["Makefile"],
+            manifest_sha256=expected["phase4_package.sha256"], compiler=run(compiler+["--version"]).splitlines()[0],
+            compiler_sha256=digest(cc), mpi_version=mpi, compile_flags=flags,
+            mpi_compile_flags=run(["mpic++","--showme:compile"]), link_flags=run(["mpic++","--showme:link"]),
+            mpi_info_sha256=digest(shutil.which("mpirun",path=env["PATH"])),
+            mpi_wrapper_sha256=digest(shutil.which("mpic++",path=env["PATH"])))
+key = hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
+cache = root / ".part4-build" / machine
+cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+target = cache / key
+with (cache / "build.lock").open("a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if not target.exists():
+        with tempfile.TemporaryDirectory(dir=cache) as stage:
+            work = Path(stage)/"build"
+            work.mkdir()
+            for name in ("main.cpp", "Makefile"):
+                shutil.copyfile(root/name, work/name)
+                check(digest(work/name) == expected[name], "source changed during preflight")
+            subprocess.run(["make", "-B", "heat"], cwd=work, env=env, check=True, stdout=sys.stderr)
+            (work/"heat.sha256").write_text(digest(work/"heat")+"\n")
+            os.rename(work,target)
+    exe = target/"heat"
+    for item in ("main.cpp","Makefile"):
+        check(digest(target/item) == expected[item], "cached source mismatch; inspect " + str(target))
+    actual = digest(exe)
+    check(actual == (target/"heat.sha256").read_text().strip(), "cached binary mismatch; inspect " + str(target))
+    linked = {}
+    for line in run(["ldd",str(exe)]).splitlines():
+        cols = line.split()
+        if len(cols) >= 3 and cols[1] == "=>" and cols[0].startswith(("libmpi","libopen-rte","libopen-pal")):
+            check(cols[2].startswith("/"), "unresolved MPI library: "+line)
+            linked[cols[0]] = digest(cols[2])
+    check(any(k.startswith("libmpi.") for k in linked), "missing linked MPI library")
+data.update(executable=str(exe), executable_sha256=actual, linked_mpi_sha256=linked)
+print(json.dumps(data, sort_keys=True))
+' $HOME/heat-mpi-check/part3-final heat-hady 4 '{"main.cpp": "95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83", "Makefile": "d6a28b17c0007de956340ac13959b6cd953091cf23ddcd11a86222c50e217beb", "phase4_package.sha256": "2dc25d8b1c5c2e86a9cdd4d1223ff7636648ec0e696e909814b7ac49a7afb60d"}' '["heat-hady", "heat-bilal", "heat-ali"]' '["ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]'
+[stdout]
+{"arch": "aarch64", "compile_flags": "-std=c++17 -O2 -ffp-contract=off", "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0", "compiler_sha256": "fc02363794280f404c6ca6f5da1c8fe469be902e9de140d35d8573bb3393f53b", "cpus": 4, "executable": "$HOME/heat-mpi-check/part3-final/.part4-build/heat-hady/fb60421acd12e49dbb42f1d628d731ef74c0d57505aeeaa0928b1fba2e40cdd3/heat", "executable_sha256": "5edb50bb7d85f164ab6630bda185949e08e847ea816d463d510b60e98627ea9d", "host": "heat-hady", "link_flags": "-L/usr/lib/aarch64-linux-gnu/openmpi/lib -lmpi_cxx -lmpi", "linked_mpi_sha256": {"libmpi.so.40": "981c4526cd9184063cb3e8b246f6893dbbe79e4cd8326f06227d1055493de292", "libmpi_cxx.so.40": "0d4499aebaf5c4b9eaabe79d4d34a4fb8885540dca904033b60f309fdba011a9", "libopen-pal.so.40": "0d73f5bcf55d61092c4403b7e2a39f2ca34396086178605029300dd041f7c591", "libopen-rte.so.40": "56b095bad147da72cb51b305d5cdf25857142ea098940ee99976d5425f380a83"}, "makefile_sha256": "d6a28b17c0007de956340ac13959b6cd953091cf23ddcd11a86222c50e217beb", "manifest_sha256": "2dc25d8b1c5c2e86a9cdd4d1223ff7636648ec0e696e909814b7ac49a7afb60d", "mpi_compile_flags": "-I/usr/lib/aarch64-linux-gnu/openmpi/include -I/usr/lib/aarch64-linux-gnu/openmpi/include/openmpi", "mpi_info_sha256": "229ae4308345f25fbee5f7e6e321597844f2698ffd9a9d81f884a44d47f73626", "mpi_version": "mpirun (Open MPI) 4.1.6", "mpi_wrapper_sha256": "bb7c541f8b7667ca2643f0ed3537692ef5e8ec091d9c88ae22774a65ee0cfe4d", "os": "6.8.0-151-generic", "slots": 4, "source_sha256": "95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83"}
+[stderr]
+mpic++   -std=c++17 -O2 -ffp-contract=off main.cpp -o heat  
+
+[exit=0 wall_s=4.02159866 interrupted=NoneType]
+$ ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 heat-bilal 'timeout -k 5 1800 python3 -c '"'"'
+import fcntl, hashlib, json, os, platform, shlex, shutil, subprocess, sys, tempfile
+from pathlib import Path
+root, machine, capacity, expected, hosts, ssh = sys.argv[1:]
+root, expected, hosts, ssh = Path(root), json.loads(expected), json.loads(hosts), json.loads(ssh)
+env = dict(PATH=os.environ.get("PATH", os.defpath), HOME=os.path.expanduser("~"), LANG="C", LC_ALL="C")
+if "SSH_AUTH_SOCK" in os.environ:
+    env["SSH_AUTH_SOCK"] = os.environ["SSH_AUTH_SOCK"]
+def run(args, limit=20):
+    return subprocess.check_output(args, text=True, env=env, timeout=limit).strip()
+def digest(path):
+    with open(path, "rb") as f:
+        h = hashlib.sha256()
+        for block in iter(lambda: f.read(1048576), b""):
+            h.update(block)
+    return h.hexdigest()
+def check(ok, message):
+    if not ok: raise SystemExit(machine + ": " + message)
+check(run(["hostname", "-s"]) == machine, "unexpected hostname")
+check(platform.system() == "Linux", "expected Linux project VM")
+cpus = len(os.sched_getaffinity(0))
+check(cpus >= int(capacity), "insufficient CPU slots")
+run(["ip", "link", "show", "dev", "tailscale0"])
+for peer in hosts:
+    if peer == machine: continue
+    addr = run(["getent", "ahostsv4", peer]).split()[0]
+    route = run(["ip", "-4", "route", "get", addr]).split()
+    check(any(route[i:i+2] == ["dev", "tailscale0"] for i in range(len(route)-1)),
+          "route to " + peer + " does not use tailscale0")
+    check(run([*ssh, peer, "hostname -s"]) == peer, "wrong SSH endpoint for " + peer)
+for name, value in expected.items():
+    check(digest(root/name) == value, "archive checksum mismatch: " + str(root/name))
+includes = (root/"phase4_package.sha256").read_text().splitlines()
+check(any(l.split() == [expected["main.cpp"], "main.cpp"] for l in includes), "source missing from package manifest")
+compiler = shlex.split(run(["mpic++", "--showme:command"]))
+check(bool(compiler), "empty MPI compiler command")
+cc = shutil.which(compiler[0], path=env["PATH"])
+check(cc is not None, "cannot resolve compiler " + compiler[0])
+mpi = run(["mpirun", "--version"]).splitlines()[0]
+check("Open MPI" in mpi or "OpenRTE" in mpi, "Open MPI launcher required by the project")
+flags = "-std=c++17 -O2 -ffp-contract=off"
+data = dict(host=machine, arch=platform.machine(), slots=int(capacity), cpus=cpus,
+            os=platform.release(), source_sha256=expected["main.cpp"], makefile_sha256=expected["Makefile"],
+            manifest_sha256=expected["phase4_package.sha256"], compiler=run(compiler+["--version"]).splitlines()[0],
+            compiler_sha256=digest(cc), mpi_version=mpi, compile_flags=flags,
+            mpi_compile_flags=run(["mpic++","--showme:compile"]), link_flags=run(["mpic++","--showme:link"]),
+            mpi_info_sha256=digest(shutil.which("mpirun",path=env["PATH"])),
+            mpi_wrapper_sha256=digest(shutil.which("mpic++",path=env["PATH"])))
+key = hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
+cache = root / ".part4-build" / machine
+cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+target = cache / key
+with (cache / "build.lock").open("a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if not target.exists():
+        with tempfile.TemporaryDirectory(dir=cache) as stage:
+            work = Path(stage)/"build"
+            work.mkdir()
+            for name in ("main.cpp", "Makefile"):
+                shutil.copyfile(root/name, work/name)
+                check(digest(work/name) == expected[name], "source changed during preflight")
+            subprocess.run(["make", "-B", "heat"], cwd=work, env=env, check=True, stdout=sys.stderr)
+            (work/"heat.sha256").write_text(digest(work/"heat")+"\n")
+            os.rename(work,target)
+    exe = target/"heat"
+    for item in ("main.cpp","Makefile"):
+        check(digest(target/item) == expected[item], "cached source mismatch; inspect " + str(target))
+    actual = digest(exe)
+    check(actual == (target/"heat.sha256").read_text().strip(), "cached binary mismatch; inspect " + str(target))
+    linked = {}
+    for line in run(["ldd",str(exe)]).splitlines():
+        cols = line.split()
+        if len(cols) >= 3 and cols[1] == "=>" and cols[0].startswith(("libmpi","libopen-rte","libopen-pal")):
+            check(cols[2].startswith("/"), "unresolved MPI library: "+line)
+            linked[cols[0]] = digest(cols[2])
+    check(any(k.startswith("libmpi.") for k in linked), "missing linked MPI library")
+data.update(executable=str(exe), executable_sha256=actual, linked_mpi_sha256=linked)
+print(json.dumps(data, sort_keys=True))
+'"'"' $HOME/heat-mpi-check/part3-final heat-bilal 4 '"'"'{"main.cpp": "95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83", "Makefile": "d6a28b17c0007de956340ac13959b6cd953091cf23ddcd11a86222c50e217beb", "phase4_package.sha256": "2dc25d8b1c5c2e86a9cdd4d1223ff7636648ec0e696e909814b7ac49a7afb60d"}'"'"' '"'"'["heat-hady", "heat-bilal", "heat-ali"]'"'"' '"'"'["ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]'"'"''
+[stdout]
+{"arch": "x86_64", "compile_flags": "-std=c++17 -O2 -ffp-contract=off", "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0", "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769", "cpus": 4, "executable": "$HOME/heat-mpi-check/part3-final/.part4-build/heat-bilal/fab46d95b77190bfbc830d061b332def68647dc29c232d71c0dae11647d11c2b/heat", "executable_sha256": "78af36b30d9a376a8359bcb34a7cede448f38cf3da522cd23d88a308af14bd0b", "host": "heat-bilal", "link_flags": "-L/usr/lib/x86_64-linux-gnu/openmpi/lib -lmpi_cxx -lmpi", "linked_mpi_sha256": {"libmpi.so.40": "9055018b12757e830591aa0283e485e471f1f2a06d3bc0dd5fb35ab00386c172", "libmpi_cxx.so.40": "bf970d3b7ffdd471e5d073ff3bd689f2ef26a0b318eec5cfcef6acab802fe24b", "libopen-pal.so.40": "59c4d9b111cd3ec326a4df475a338daae050496087c67e86956187056fdc3051", "libopen-rte.so.40": "26467e1da428d31dab924ddbc50bc6ade75da47dbb82c77498a5f127a5466ba7"}, "makefile_sha256": "d6a28b17c0007de956340ac13959b6cd953091cf23ddcd11a86222c50e217beb", "manifest_sha256": "2dc25d8b1c5c2e86a9cdd4d1223ff7636648ec0e696e909814b7ac49a7afb60d", "mpi_compile_flags": "-I/usr/lib/x86_64-linux-gnu/openmpi/include -I/usr/lib/x86_64-linux-gnu/openmpi/include/openmpi", "mpi_info_sha256": "e3a009cd4ab8b41ef23019df3a1388944294b330b7c51ad17be18a0120b36daa", "mpi_version": "mpirun (Open MPI) 4.1.6", "mpi_wrapper_sha256": "4f59e0ba9ae1fb3c3d3e8ae494eb8f0cd8ca563fb9f9b88f523e0ded9ee291af", "os": "6.8.0-151-generic", "slots": 4, "source_sha256": "95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83"}
+[stderr]
+mpic++   -std=c++17 -O2 -ffp-contract=off main.cpp -o heat  
+
+[exit=0 wall_s=6.44401691 interrupted=NoneType]
+$ ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 heat-ali 'timeout -k 5 1800 python3 -c '"'"'
+import fcntl, hashlib, json, os, platform, shlex, shutil, subprocess, sys, tempfile
+from pathlib import Path
+root, machine, capacity, expected, hosts, ssh = sys.argv[1:]
+root, expected, hosts, ssh = Path(root), json.loads(expected), json.loads(hosts), json.loads(ssh)
+env = dict(PATH=os.environ.get("PATH", os.defpath), HOME=os.path.expanduser("~"), LANG="C", LC_ALL="C")
+if "SSH_AUTH_SOCK" in os.environ:
+    env["SSH_AUTH_SOCK"] = os.environ["SSH_AUTH_SOCK"]
+def run(args, limit=20):
+    return subprocess.check_output(args, text=True, env=env, timeout=limit).strip()
+def digest(path):
+    with open(path, "rb") as f:
+        h = hashlib.sha256()
+        for block in iter(lambda: f.read(1048576), b""):
+            h.update(block)
+    return h.hexdigest()
+def check(ok, message):
+    if not ok: raise SystemExit(machine + ": " + message)
+check(run(["hostname", "-s"]) == machine, "unexpected hostname")
+check(platform.system() == "Linux", "expected Linux project VM")
+cpus = len(os.sched_getaffinity(0))
+check(cpus >= int(capacity), "insufficient CPU slots")
+run(["ip", "link", "show", "dev", "tailscale0"])
+for peer in hosts:
+    if peer == machine: continue
+    addr = run(["getent", "ahostsv4", peer]).split()[0]
+    route = run(["ip", "-4", "route", "get", addr]).split()
+    check(any(route[i:i+2] == ["dev", "tailscale0"] for i in range(len(route)-1)),
+          "route to " + peer + " does not use tailscale0")
+    check(run([*ssh, peer, "hostname -s"]) == peer, "wrong SSH endpoint for " + peer)
+for name, value in expected.items():
+    check(digest(root/name) == value, "archive checksum mismatch: " + str(root/name))
+includes = (root/"phase4_package.sha256").read_text().splitlines()
+check(any(l.split() == [expected["main.cpp"], "main.cpp"] for l in includes), "source missing from package manifest")
+compiler = shlex.split(run(["mpic++", "--showme:command"]))
+check(bool(compiler), "empty MPI compiler command")
+cc = shutil.which(compiler[0], path=env["PATH"])
+check(cc is not None, "cannot resolve compiler " + compiler[0])
+mpi = run(["mpirun", "--version"]).splitlines()[0]
+check("Open MPI" in mpi or "OpenRTE" in mpi, "Open MPI launcher required by the project")
+flags = "-std=c++17 -O2 -ffp-contract=off"
+data = dict(host=machine, arch=platform.machine(), slots=int(capacity), cpus=cpus,
+            os=platform.release(), source_sha256=expected["main.cpp"], makefile_sha256=expected["Makefile"],
+            manifest_sha256=expected["phase4_package.sha256"], compiler=run(compiler+["--version"]).splitlines()[0],
+            compiler_sha256=digest(cc), mpi_version=mpi, compile_flags=flags,
+            mpi_compile_flags=run(["mpic++","--showme:compile"]), link_flags=run(["mpic++","--showme:link"]),
+            mpi_info_sha256=digest(shutil.which("mpirun",path=env["PATH"])),
+            mpi_wrapper_sha256=digest(shutil.which("mpic++",path=env["PATH"])))
+key = hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
+cache = root / ".part4-build" / machine
+cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+target = cache / key
+with (cache / "build.lock").open("a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if not target.exists():
+        with tempfile.TemporaryDirectory(dir=cache) as stage:
+            work = Path(stage)/"build"
+            work.mkdir()
+            for name in ("main.cpp", "Makefile"):
+                shutil.copyfile(root/name, work/name)
+                check(digest(work/name) == expected[name], "source changed during preflight")
+            subprocess.run(["make", "-B", "heat"], cwd=work, env=env, check=True, stdout=sys.stderr)
+            (work/"heat.sha256").write_text(digest(work/"heat")+"\n")
+            os.rename(work,target)
+    exe = target/"heat"
+    for item in ("main.cpp","Makefile"):
+        check(digest(target/item) == expected[item], "cached source mismatch; inspect " + str(target))
+    actual = digest(exe)
+    check(actual == (target/"heat.sha256").read_text().strip(), "cached binary mismatch; inspect " + str(target))
+    linked = {}
+    for line in run(["ldd",str(exe)]).splitlines():
+        cols = line.split()
+        if len(cols) >= 3 and cols[1] == "=>" and cols[0].startswith(("libmpi","libopen-rte","libopen-pal")):
+            check(cols[2].startswith("/"), "unresolved MPI library: "+line)
+            linked[cols[0]] = digest(cols[2])
+    check(any(k.startswith("libmpi.") for k in linked), "missing linked MPI library")
+data.update(executable=str(exe), executable_sha256=actual, linked_mpi_sha256=linked)
+print(json.dumps(data, sort_keys=True))
+'"'"' $HOME/heat-mpi-check/part3-final heat-ali 2 '"'"'{"main.cpp": "95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83", "Makefile": "d6a28b17c0007de956340ac13959b6cd953091cf23ddcd11a86222c50e217beb", "phase4_package.sha256": "2dc25d8b1c5c2e86a9cdd4d1223ff7636648ec0e696e909814b7ac49a7afb60d"}'"'"' '"'"'["heat-hady", "heat-bilal", "heat-ali"]'"'"' '"'"'["ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]'"'"''
+[stdout]
+{"arch": "x86_64", "compile_flags": "-std=c++17 -O2 -ffp-contract=off", "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0", "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769", "cpus": 2, "executable": "$HOME/heat-mpi-check/part3-final/.part4-build/heat-ali/55aab250f42a61765f06c51f4cc43ad4145652136325bbc70432943e2e2dccf3/heat", "executable_sha256": "78af36b30d9a376a8359bcb34a7cede448f38cf3da522cd23d88a308af14bd0b", "host": "heat-ali", "link_flags": "-L/usr/lib/x86_64-linux-gnu/openmpi/lib -lmpi_cxx -lmpi", "linked_mpi_sha256": {"libmpi.so.40": "9055018b12757e830591aa0283e485e471f1f2a06d3bc0dd5fb35ab00386c172", "libmpi_cxx.so.40": "bf970d3b7ffdd471e5d073ff3bd689f2ef26a0b318eec5cfcef6acab802fe24b", "libopen-pal.so.40": "59c4d9b111cd3ec326a4df475a338daae050496087c67e86956187056fdc3051", "libopen-rte.so.40": "26467e1da428d31dab924ddbc50bc6ade75da47dbb82c77498a5f127a5466ba7"}, "makefile_sha256": "d6a28b17c0007de956340ac13959b6cd953091cf23ddcd11a86222c50e217beb", "manifest_sha256": "2dc25d8b1c5c2e86a9cdd4d1223ff7636648ec0e696e909814b7ac49a7afb60d", "mpi_compile_flags": "-I/usr/lib/x86_64-linux-gnu/openmpi/include -I/usr/lib/x86_64-linux-gnu/openmpi/include/openmpi", "mpi_info_sha256": "e3a009cd4ab8b41ef23019df3a1388944294b330b7c51ad17be18a0120b36daa", "mpi_version": "mpirun (Open MPI) 4.1.6", "mpi_wrapper_sha256": "4f59e0ba9ae1fb3c3d3e8ae494eb8f0cd8ca563fb9f9b88f523e0ded9ee291af", "os": "6.8.0-151-generic", "slots": 2, "source_sha256": "95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83"}
+[stderr]
+mpic++   -std=c++17 -O2 -ffp-contract=off main.cpp -o heat  
+
+[exit=0 wall_s=7.62869839 interrupted=NoneType]
+$ timeout -k 5 1800 python3 -c '
+import fcntl, hashlib, json, os, platform, shlex, shutil, subprocess, sys, tempfile
+from pathlib import Path
+root, machine, capacity, expected, hosts, ssh = sys.argv[1:]
+root, expected, hosts, ssh = Path(root), json.loads(expected), json.loads(hosts), json.loads(ssh)
+env = dict(PATH=os.environ.get("PATH", os.defpath), HOME=os.path.expanduser("~"), LANG="C", LC_ALL="C")
+if "SSH_AUTH_SOCK" in os.environ:
+    env["SSH_AUTH_SOCK"] = os.environ["SSH_AUTH_SOCK"]
+def run(args, limit=20):
+    return subprocess.check_output(args, text=True, env=env, timeout=limit).strip()
+def digest(path):
+    with open(path, "rb") as f:
+        h = hashlib.sha256()
+        for block in iter(lambda: f.read(1048576), b""):
+            h.update(block)
+    return h.hexdigest()
+def check(ok, message):
+    if not ok: raise SystemExit(machine + ": " + message)
+check(run(["hostname", "-s"]) == machine, "unexpected hostname")
+check(platform.system() == "Linux", "expected Linux project VM")
+cpus = len(os.sched_getaffinity(0))
+check(cpus >= int(capacity), "insufficient CPU slots")
+run(["ip", "link", "show", "dev", "tailscale0"])
+for peer in hosts:
+    if peer == machine: continue
+    addr = run(["getent", "ahostsv4", peer]).split()[0]
+    route = run(["ip", "-4", "route", "get", addr]).split()
+    check(any(route[i:i+2] == ["dev", "tailscale0"] for i in range(len(route)-1)),
+          "route to " + peer + " does not use tailscale0")
+    check(run([*ssh, peer, "hostname -s"]) == peer, "wrong SSH endpoint for " + peer)
+for name, value in expected.items():
+    check(digest(root/name) == value, "archive checksum mismatch: " + str(root/name))
+includes = (root/"phase4_package.sha256").read_text().splitlines()
+check(any(l.split() == [expected["main.cpp"], "main.cpp"] for l in includes), "source missing from package manifest")
+compiler = shlex.split(run(["mpic++", "--showme:command"]))
+check(bool(compiler), "empty MPI compiler command")
+cc = shutil.which(compiler[0], path=env["PATH"])
+check(cc is not None, "cannot resolve compiler " + compiler[0])
+mpi = run(["mpirun", "--version"]).splitlines()[0]
+check("Open MPI" in mpi or "OpenRTE" in mpi, "Open MPI launcher required by the project")
+flags = "-std=c++17 -O2 -ffp-contract=off"
+data = dict(host=machine, arch=platform.machine(), slots=int(capacity), cpus=cpus,
+            os=platform.release(), source_sha256=expected["main.cpp"], makefile_sha256=expected["Makefile"],
+            manifest_sha256=expected["phase4_package.sha256"], compiler=run(compiler+["--version"]).splitlines()[0],
+            compiler_sha256=digest(cc), mpi_version=mpi, compile_flags=flags,
+            mpi_compile_flags=run(["mpic++","--showme:compile"]), link_flags=run(["mpic++","--showme:link"]),
+            mpi_info_sha256=digest(shutil.which("mpirun",path=env["PATH"])),
+            mpi_wrapper_sha256=digest(shutil.which("mpic++",path=env["PATH"])))
+key = hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
+cache = root / ".part4-build" / machine
+cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+target = cache / key
+with (cache / "build.lock").open("a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if not target.exists():
+        with tempfile.TemporaryDirectory(dir=cache) as stage:
+            work = Path(stage)/"build"
+            work.mkdir()
+            for name in ("main.cpp", "Makefile"):
+                shutil.copyfile(root/name, work/name)
+                check(digest(work/name) == expected[name], "source changed during preflight")
+            subprocess.run(["make", "-B", "heat"], cwd=work, env=env, check=True, stdout=sys.stderr)
+            (work/"heat.sha256").write_text(digest(work/"heat")+"\n")
+            os.rename(work,target)
+    exe = target/"heat"
+    for item in ("main.cpp","Makefile"):
+        check(digest(target/item) == expected[item], "cached source mismatch; inspect " + str(target))
+    actual = digest(exe)
+    check(actual == (target/"heat.sha256").read_text().strip(), "cached binary mismatch; inspect " + str(target))
+    linked = {}
+    for line in run(["ldd",str(exe)]).splitlines():
+        cols = line.split()
+        if len(cols) >= 3 and cols[1] == "=>" and cols[0].startswith(("libmpi","libopen-rte","libopen-pal")):
+            check(cols[2].startswith("/"), "unresolved MPI library: "+line)
+            linked[cols[0]] = digest(cols[2])
+    check(any(k.startswith("libmpi.") for k in linked), "missing linked MPI library")
+data.update(executable=str(exe), executable_sha256=actual, linked_mpi_sha256=linked)
+print(json.dumps(data, sort_keys=True))
+' $HOME/heat-mpi-check/part3-final heat-hady 4 '{"main.cpp": "95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83", "Makefile": "d6a28b17c0007de956340ac13959b6cd953091cf23ddcd11a86222c50e217beb", "phase4_package.sha256": "2dc25d8b1c5c2e86a9cdd4d1223ff7636648ec0e696e909814b7ac49a7afb60d"}' '["heat-hady", "heat-bilal", "heat-ali"]' '["ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]'
+[stdout]
+{"arch": "aarch64", "compile_flags": "-std=c++17 -O2 -ffp-contract=off", "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0", "compiler_sha256": "fc02363794280f404c6ca6f5da1c8fe469be902e9de140d35d8573bb3393f53b", "cpus": 4, "executable": "$HOME/heat-mpi-check/part3-final/.part4-build/heat-hady/fb60421acd12e49dbb42f1d628d731ef74c0d57505aeeaa0928b1fba2e40cdd3/heat", "executable_sha256": "5edb50bb7d85f164ab6630bda185949e08e847ea816d463d510b60e98627ea9d", "host": "heat-hady", "link_flags": "-L/usr/lib/aarch64-linux-gnu/openmpi/lib -lmpi_cxx -lmpi", "linked_mpi_sha256": {"libmpi.so.40": "981c4526cd9184063cb3e8b246f6893dbbe79e4cd8326f06227d1055493de292", "libmpi_cxx.so.40": "0d4499aebaf5c4b9eaabe79d4d34a4fb8885540dca904033b60f309fdba011a9", "libopen-pal.so.40": "0d73f5bcf55d61092c4403b7e2a39f2ca34396086178605029300dd041f7c591", "libopen-rte.so.40": "56b095bad147da72cb51b305d5cdf25857142ea098940ee99976d5425f380a83"}, "makefile_sha256": "d6a28b17c0007de956340ac13959b6cd953091cf23ddcd11a86222c50e217beb", "manifest_sha256": "2dc25d8b1c5c2e86a9cdd4d1223ff7636648ec0e696e909814b7ac49a7afb60d", "mpi_compile_flags": "-I/usr/lib/aarch64-linux-gnu/openmpi/include -I/usr/lib/aarch64-linux-gnu/openmpi/include/openmpi", "mpi_info_sha256": "229ae4308345f25fbee5f7e6e321597844f2698ffd9a9d81f884a44d47f73626", "mpi_version": "mpirun (Open MPI) 4.1.6", "mpi_wrapper_sha256": "bb7c541f8b7667ca2643f0ed3537692ef5e8ec091d9c88ae22774a65ee0cfe4d", "os": "6.8.0-151-generic", "slots": 4, "source_sha256": "95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83"}
+[stderr]
+
+[exit=0 wall_s=3.48489138 interrupted=NoneType]
+$ ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 heat-bilal 'timeout -k 5 1800 python3 -c '"'"'
+import fcntl, hashlib, json, os, platform, shlex, shutil, subprocess, sys, tempfile
+from pathlib import Path
+root, machine, capacity, expected, hosts, ssh = sys.argv[1:]
+root, expected, hosts, ssh = Path(root), json.loads(expected), json.loads(hosts), json.loads(ssh)
+env = dict(PATH=os.environ.get("PATH", os.defpath), HOME=os.path.expanduser("~"), LANG="C", LC_ALL="C")
+if "SSH_AUTH_SOCK" in os.environ:
+    env["SSH_AUTH_SOCK"] = os.environ["SSH_AUTH_SOCK"]
+def run(args, limit=20):
+    return subprocess.check_output(args, text=True, env=env, timeout=limit).strip()
+def digest(path):
+    with open(path, "rb") as f:
+        h = hashlib.sha256()
+        for block in iter(lambda: f.read(1048576), b""):
+            h.update(block)
+    return h.hexdigest()
+def check(ok, message):
+    if not ok: raise SystemExit(machine + ": " + message)
+check(run(["hostname", "-s"]) == machine, "unexpected hostname")
+check(platform.system() == "Linux", "expected Linux project VM")
+cpus = len(os.sched_getaffinity(0))
+check(cpus >= int(capacity), "insufficient CPU slots")
+run(["ip", "link", "show", "dev", "tailscale0"])
+for peer in hosts:
+    if peer == machine: continue
+    addr = run(["getent", "ahostsv4", peer]).split()[0]
+    route = run(["ip", "-4", "route", "get", addr]).split()
+    check(any(route[i:i+2] == ["dev", "tailscale0"] for i in range(len(route)-1)),
+          "route to " + peer + " does not use tailscale0")
+    check(run([*ssh, peer, "hostname -s"]) == peer, "wrong SSH endpoint for " + peer)
+for name, value in expected.items():
+    check(digest(root/name) == value, "archive checksum mismatch: " + str(root/name))
+includes = (root/"phase4_package.sha256").read_text().splitlines()
+check(any(l.split() == [expected["main.cpp"], "main.cpp"] for l in includes), "source missing from package manifest")
+compiler = shlex.split(run(["mpic++", "--showme:command"]))
+check(bool(compiler), "empty MPI compiler command")
+cc = shutil.which(compiler[0], path=env["PATH"])
+check(cc is not None, "cannot resolve compiler " + compiler[0])
+mpi = run(["mpirun", "--version"]).splitlines()[0]
+check("Open MPI" in mpi or "OpenRTE" in mpi, "Open MPI launcher required by the project")
+flags = "-std=c++17 -O2 -ffp-contract=off"
+data = dict(host=machine, arch=platform.machine(), slots=int(capacity), cpus=cpus,
+            os=platform.release(), source_sha256=expected["main.cpp"], makefile_sha256=expected["Makefile"],
+            manifest_sha256=expected["phase4_package.sha256"], compiler=run(compiler+["--version"]).splitlines()[0],
+            compiler_sha256=digest(cc), mpi_version=mpi, compile_flags=flags,
+            mpi_compile_flags=run(["mpic++","--showme:compile"]), link_flags=run(["mpic++","--showme:link"]),
+            mpi_info_sha256=digest(shutil.which("mpirun",path=env["PATH"])),
+            mpi_wrapper_sha256=digest(shutil.which("mpic++",path=env["PATH"])))
+key = hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
+cache = root / ".part4-build" / machine
+cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+target = cache / key
+with (cache / "build.lock").open("a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if not target.exists():
+        with tempfile.TemporaryDirectory(dir=cache) as stage:
+            work = Path(stage)/"build"
+            work.mkdir()
+            for name in ("main.cpp", "Makefile"):
+                shutil.copyfile(root/name, work/name)
+                check(digest(work/name) == expected[name], "source changed during preflight")
+            subprocess.run(["make", "-B", "heat"], cwd=work, env=env, check=True, stdout=sys.stderr)
+            (work/"heat.sha256").write_text(digest(work/"heat")+"\n")
+            os.rename(work,target)
+    exe = target/"heat"
+    for item in ("main.cpp","Makefile"):
+        check(digest(target/item) == expected[item], "cached source mismatch; inspect " + str(target))
+    actual = digest(exe)
+    check(actual == (target/"heat.sha256").read_text().strip(), "cached binary mismatch; inspect " + str(target))
+    linked = {}
+    for line in run(["ldd",str(exe)]).splitlines():
+        cols = line.split()
+        if len(cols) >= 3 and cols[1] == "=>" and cols[0].startswith(("libmpi","libopen-rte","libopen-pal")):
+            check(cols[2].startswith("/"), "unresolved MPI library: "+line)
+            linked[cols[0]] = digest(cols[2])
+    check(any(k.startswith("libmpi.") for k in linked), "missing linked MPI library")
+data.update(executable=str(exe), executable_sha256=actual, linked_mpi_sha256=linked)
+print(json.dumps(data, sort_keys=True))
+'"'"' $HOME/heat-mpi-check/part3-final heat-bilal 4 '"'"'{"main.cpp": "95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83", "Makefile": "d6a28b17c0007de956340ac13959b6cd953091cf23ddcd11a86222c50e217beb", "phase4_package.sha256": "2dc25d8b1c5c2e86a9cdd4d1223ff7636648ec0e696e909814b7ac49a7afb60d"}'"'"' '"'"'["heat-hady", "heat-bilal", "heat-ali"]'"'"' '"'"'["ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]'"'"''
+[stdout]
+{"arch": "x86_64", "compile_flags": "-std=c++17 -O2 -ffp-contract=off", "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0", "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769", "cpus": 4, "executable": "$HOME/heat-mpi-check/part3-final/.part4-build/heat-bilal/fab46d95b77190bfbc830d061b332def68647dc29c232d71c0dae11647d11c2b/heat", "executable_sha256": "78af36b30d9a376a8359bcb34a7cede448f38cf3da522cd23d88a308af14bd0b", "host": "heat-bilal", "link_flags": "-L/usr/lib/x86_64-linux-gnu/openmpi/lib -lmpi_cxx -lmpi", "linked_mpi_sha256": {"libmpi.so.40": "9055018b12757e830591aa0283e485e471f1f2a06d3bc0dd5fb35ab00386c172", "libmpi_cxx.so.40": "bf970d3b7ffdd471e5d073ff3bd689f2ef26a0b318eec5cfcef6acab802fe24b", "libopen-pal.so.40": "59c4d9b111cd3ec326a4df475a338daae050496087c67e86956187056fdc3051", "libopen-rte.so.40": "26467e1da428d31dab924ddbc50bc6ade75da47dbb82c77498a5f127a5466ba7"}, "makefile_sha256": "d6a28b17c0007de956340ac13959b6cd953091cf23ddcd11a86222c50e217beb", "manifest_sha256": "2dc25d8b1c5c2e86a9cdd4d1223ff7636648ec0e696e909814b7ac49a7afb60d", "mpi_compile_flags": "-I/usr/lib/x86_64-linux-gnu/openmpi/include -I/usr/lib/x86_64-linux-gnu/openmpi/include/openmpi", "mpi_info_sha256": "e3a009cd4ab8b41ef23019df3a1388944294b330b7c51ad17be18a0120b36daa", "mpi_version": "mpirun (Open MPI) 4.1.6", "mpi_wrapper_sha256": "4f59e0ba9ae1fb3c3d3e8ae494eb8f0cd8ca563fb9f9b88f523e0ded9ee291af", "os": "6.8.0-151-generic", "slots": 4, "source_sha256": "95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83"}
+[stderr]
+
+[exit=0 wall_s=3.16847622 interrupted=NoneType]
+$ ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 heat-ali 'timeout -k 5 1800 python3 -c '"'"'
+import fcntl, hashlib, json, os, platform, shlex, shutil, subprocess, sys, tempfile
+from pathlib import Path
+root, machine, capacity, expected, hosts, ssh = sys.argv[1:]
+root, expected, hosts, ssh = Path(root), json.loads(expected), json.loads(hosts), json.loads(ssh)
+env = dict(PATH=os.environ.get("PATH", os.defpath), HOME=os.path.expanduser("~"), LANG="C", LC_ALL="C")
+if "SSH_AUTH_SOCK" in os.environ:
+    env["SSH_AUTH_SOCK"] = os.environ["SSH_AUTH_SOCK"]
+def run(args, limit=20):
+    return subprocess.check_output(args, text=True, env=env, timeout=limit).strip()
+def digest(path):
+    with open(path, "rb") as f:
+        h = hashlib.sha256()
+        for block in iter(lambda: f.read(1048576), b""):
+            h.update(block)
+    return h.hexdigest()
+def check(ok, message):
+    if not ok: raise SystemExit(machine + ": " + message)
+check(run(["hostname", "-s"]) == machine, "unexpected hostname")
+check(platform.system() == "Linux", "expected Linux project VM")
+cpus = len(os.sched_getaffinity(0))
+check(cpus >= int(capacity), "insufficient CPU slots")
+run(["ip", "link", "show", "dev", "tailscale0"])
+for peer in hosts:
+    if peer == machine: continue
+    addr = run(["getent", "ahostsv4", peer]).split()[0]
+    route = run(["ip", "-4", "route", "get", addr]).split()
+    check(any(route[i:i+2] == ["dev", "tailscale0"] for i in range(len(route)-1)),
+          "route to " + peer + " does not use tailscale0")
+    check(run([*ssh, peer, "hostname -s"]) == peer, "wrong SSH endpoint for " + peer)
+for name, value in expected.items():
+    check(digest(root/name) == value, "archive checksum mismatch: " + str(root/name))
+includes = (root/"phase4_package.sha256").read_text().splitlines()
+check(any(l.split() == [expected["main.cpp"], "main.cpp"] for l in includes), "source missing from package manifest")
+compiler = shlex.split(run(["mpic++", "--showme:command"]))
+check(bool(compiler), "empty MPI compiler command")
+cc = shutil.which(compiler[0], path=env["PATH"])
+check(cc is not None, "cannot resolve compiler " + compiler[0])
+mpi = run(["mpirun", "--version"]).splitlines()[0]
+check("Open MPI" in mpi or "OpenRTE" in mpi, "Open MPI launcher required by the project")
+flags = "-std=c++17 -O2 -ffp-contract=off"
+data = dict(host=machine, arch=platform.machine(), slots=int(capacity), cpus=cpus,
+            os=platform.release(), source_sha256=expected["main.cpp"], makefile_sha256=expected["Makefile"],
+            manifest_sha256=expected["phase4_package.sha256"], compiler=run(compiler+["--version"]).splitlines()[0],
+            compiler_sha256=digest(cc), mpi_version=mpi, compile_flags=flags,
+            mpi_compile_flags=run(["mpic++","--showme:compile"]), link_flags=run(["mpic++","--showme:link"]),
+            mpi_info_sha256=digest(shutil.which("mpirun",path=env["PATH"])),
+            mpi_wrapper_sha256=digest(shutil.which("mpic++",path=env["PATH"])))
+key = hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
+cache = root / ".part4-build" / machine
+cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+target = cache / key
+with (cache / "build.lock").open("a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if not target.exists():
+        with tempfile.TemporaryDirectory(dir=cache) as stage:
+            work = Path(stage)/"build"
+            work.mkdir()
+            for name in ("main.cpp", "Makefile"):
+                shutil.copyfile(root/name, work/name)
+                check(digest(work/name) == expected[name], "source changed during preflight")
+            subprocess.run(["make", "-B", "heat"], cwd=work, env=env, check=True, stdout=sys.stderr)
+            (work/"heat.sha256").write_text(digest(work/"heat")+"\n")
+            os.rename(work,target)
+    exe = target/"heat"
+    for item in ("main.cpp","Makefile"):
+        check(digest(target/item) == expected[item], "cached source mismatch; inspect " + str(target))
+    actual = digest(exe)
+    check(actual == (target/"heat.sha256").read_text().strip(), "cached binary mismatch; inspect " + str(target))
+    linked = {}
+    for line in run(["ldd",str(exe)]).splitlines():
+        cols = line.split()
+        if len(cols) >= 3 and cols[1] == "=>" and cols[0].startswith(("libmpi","libopen-rte","libopen-pal")):
+            check(cols[2].startswith("/"), "unresolved MPI library: "+line)
+            linked[cols[0]] = digest(cols[2])
+    check(any(k.startswith("libmpi.") for k in linked), "missing linked MPI library")
+data.update(executable=str(exe), executable_sha256=actual, linked_mpi_sha256=linked)
+print(json.dumps(data, sort_keys=True))
+'"'"' $HOME/heat-mpi-check/part3-final heat-ali 2 '"'"'{"main.cpp": "95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83", "Makefile": "d6a28b17c0007de956340ac13959b6cd953091cf23ddcd11a86222c50e217beb", "phase4_package.sha256": "2dc25d8b1c5c2e86a9cdd4d1223ff7636648ec0e696e909814b7ac49a7afb60d"}'"'"' '"'"'["heat-hady", "heat-bilal", "heat-ali"]'"'"' '"'"'["ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=8", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"]'"'"''
+[stdout]
+{"arch": "x86_64", "compile_flags": "-std=c++17 -O2 -ffp-contract=off", "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0", "compiler_sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769", "cpus": 2, "executable": "$HOME/heat-mpi-check/part3-final/.part4-build/heat-ali/55aab250f42a61765f06c51f4cc43ad4145652136325bbc70432943e2e2dccf3/heat", "executable_sha256": "78af36b30d9a376a8359bcb34a7cede448f38cf3da522cd23d88a308af14bd0b", "host": "heat-ali", "link_flags": "-L/usr/lib/x86_64-linux-gnu/openmpi/lib -lmpi_cxx -lmpi", "linked_mpi_sha256": {"libmpi.so.40": "9055018b12757e830591aa0283e485e471f1f2a06d3bc0dd5fb35ab00386c172", "libmpi_cxx.so.40": "bf970d3b7ffdd471e5d073ff3bd689f2ef26a0b318eec5cfcef6acab802fe24b", "libopen-pal.so.40": "59c4d9b111cd3ec326a4df475a338daae050496087c67e86956187056fdc3051", "libopen-rte.so.40": "26467e1da428d31dab924ddbc50bc6ade75da47dbb82c77498a5f127a5466ba7"}, "makefile_sha256": "d6a28b17c0007de956340ac13959b6cd953091cf23ddcd11a86222c50e217beb", "manifest_sha256": "2dc25d8b1c5c2e86a9cdd4d1223ff7636648ec0e696e909814b7ac49a7afb60d", "mpi_compile_flags": "-I/usr/lib/x86_64-linux-gnu/openmpi/include -I/usr/lib/x86_64-linux-gnu/openmpi/include/openmpi", "mpi_info_sha256": "e3a009cd4ab8b41ef23019df3a1388944294b330b7c51ad17be18a0120b36daa", "mpi_version": "mpirun (Open MPI) 4.1.6", "mpi_wrapper_sha256": "4f59e0ba9ae1fb3c3d3e8ae494eb8f0cd8ca563fb9f9b88f523e0ded9ee291af", "os": "6.8.0-151-generic", "slots": 2, "source_sha256": "95d77c1ed26d0948f498cb2dc6827038774a57facbb8794d48b61a23632bdb83"}
+[stderr]
+
+[exit=0 wall_s=2.60577547 interrupted=NoneType]

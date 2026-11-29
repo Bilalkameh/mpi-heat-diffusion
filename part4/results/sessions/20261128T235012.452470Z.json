@@ -1,0 +1,17 @@
+{
+  "action": "run",
+  "options": {
+    "action": "run",
+    "notes": "",
+    "out": "$HOME/heat-mpi-check/part4-results",
+    "pilot_steps": 3,
+    "repeats": 3,
+    "retries": 1,
+    "root": "$HOME/heat-mpi-check/part3-final",
+    "steps": 50,
+    "timeout": 1800,
+    "weak_side": null
+  },
+  "runner_sha256": "ec5239228452b41458b17e841f120bf44e05a1a04c2b7f75c9fa350619b9791e",
+  "utc": "20261128T235012.452497Z"
+}

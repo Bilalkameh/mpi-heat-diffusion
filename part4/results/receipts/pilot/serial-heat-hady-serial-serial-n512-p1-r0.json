@@ -1,0 +1,22 @@
+{
+  "case": "2",
+  "halo_share": 0.0,
+  "host": "heat-hady",
+  "hosts": "heat-hady",
+  "key": "serial-heat-hady-serial-serial-n512-p1-r0",
+  "mapping": "serial",
+  "mode": "serial",
+  "n": 512,
+  "p": 1,
+  "r": 0.24,
+  "raw_log": "raw/pilot/serial-heat-hady-serial-serial-n512-p1-r0-20261128T233706.327010Z.log",
+  "repeat": 0,
+  "stage": "pilot",
+  "steps": 3,
+  "study": "serial",
+  "t_comm": 0.0,
+  "t_comp": 0.000582833,
+  "t_total": 0.000582833,
+  "utc": "20261128T233706.408844Z",
+  "wall": 0.08158269297564402
+}

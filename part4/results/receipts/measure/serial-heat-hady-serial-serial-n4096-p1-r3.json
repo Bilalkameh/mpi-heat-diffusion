@@ -1,0 +1,22 @@
+{
+  "case": "2",
+  "halo_share": 0.0,
+  "host": "heat-hady",
+  "hosts": "heat-hady",
+  "key": "serial-heat-hady-serial-serial-n4096-p1-r3",
+  "mapping": "serial",
+  "mode": "serial",
+  "n": 4096,
+  "p": 1,
+  "r": 0.24,
+  "raw_log": "raw/measure/serial-heat-hady-serial-serial-n4096-p1-r3-20261128T235328.431046Z.log",
+  "repeat": 3,
+  "stage": "measure",
+  "steps": 50,
+  "study": "serial",
+  "t_comm": 0.0,
+  "t_comp": 0.727518107,
+  "t_total": 0.727518107,
+  "utc": "20261128T235329.318531Z",
+  "wall": 0.8871074580238201
+}

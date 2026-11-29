@@ -1,0 +1,22 @@
+{
+  "case": "2",
+  "halo_share": 0.0,
+  "host": "heat-bilal",
+  "hosts": "heat-bilal",
+  "key": "serial-heat-bilal-serial-serial-n2048-p1-r1",
+  "mapping": "serial",
+  "mode": "serial",
+  "n": 2048,
+  "p": 1,
+  "r": 0.24,
+  "raw_log": "raw/measure/serial-heat-bilal-serial-serial-n2048-p1-r1-20261128T235031.608854Z.log",
+  "repeat": 1,
+  "stage": "measure",
+  "steps": 50,
+  "study": "serial",
+  "t_comm": 0.0,
+  "t_comp": 0.309664444,
+  "t_total": 0.309664444,
+  "utc": "20261128T235033.342562Z",
+  "wall": 1.7332924790098332
+}
