@@ -1,0 +1,12 @@
+PASS case1-N8-steps1 P=3 across all three VMs
+PASS case1-N8-steps10 P=3 across all three VMs
+PASS case1-N10-steps1 P=3 across all three VMs
+PASS case1-N10-steps10 P=3 across all three VMs
+PASS case2-N8-steps1 P=3 across all three VMs
+PASS case2-N8-steps10 P=3 across all three VMs
+PASS case2-N10-steps1 P=3 across all three VMs
+PASS case2-N10-steps10 P=3 across all three VMs
+PASS caseV-N8-steps1 P=3 across all three VMs
+PASS caseV-N8-steps10 P=3 across all three VMs
+PASS caseV-N10-steps1 P=3 across all three VMs
+PASS caseV-N10-steps10 P=3 across all three VMs

@@ -1,0 +1,3 @@
+rank=0 host=heat-hady arch=aarch64
+rank=1 host=heat-bilal arch=x86_64
+rank=2 host=heat-ali arch=x86_64
