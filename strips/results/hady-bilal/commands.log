@@ -1,0 +1,171 @@
+$ /home/mpi/heat-mpi-check/solver/heat --decomp serial --case 2 --N 8 --r 0.2 --steps 10 --out /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/serial-2-N8.bin
+decomp=serial P=1 case=2 N=8 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.0031250000000000002 final_time=0.03125 t_total=6.6599999999999996e-07 t_comp=6.6599999999999996e-07 t_comm=0
+[exit 0]
+$ mpirun -np 2 --host heat-hady:2,heat-bilal:2 --map-by node --bind-to none --mca oob_tcp_if_include tailscale0 --mca btl_tcp_if_include tailscale0 --mca btl tcp,self /bin/sh -c '
+host=$(hostname -s) || exit 1
+arch=$(uname -m) || exit 1
+printf '"'"'C2_RANK %s %s %s\n'"'"' "$OMPI_COMM_WORLD_RANK" "$host" "$arch"
+if [ "$OMPI_COMM_WORLD_RANK" = 0 ] && [ "$host" != "$1" ]; then
+    echo "rank 0 must run on the launching VM for local output" >&2
+    exit 1
+fi
+shift
+exec "$@"
+' sh heat-hady /home/mpi/heat-mpi-check/heat_mpi_time_loop/step-7/heat --decomp strips --case 2 --N 8 --r 0.2 --steps 10 --out /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-2-N8-P2.bin
+C2_RANK 0 heat-hady aarch64
+C2_RANK 1 heat-bilal x86_64
+decomp=strips P=2 case=2 N=8 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.0031250000000000002 final_time=0.03125 t_total=0.19155428500000005 t_comp=8.7394999999959437e-05 t_comm=0.19155128300000007
+[exit 0]
+$ cmp /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/serial-2-N8.bin /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-2-N8-P2.bin
+[exit 0]
+$ mpirun -np 3 --host heat-hady:2,heat-bilal:2 --map-by node --bind-to none --mca oob_tcp_if_include tailscale0 --mca btl_tcp_if_include tailscale0 --mca btl tcp,self /bin/sh -c '
+host=$(hostname -s) || exit 1
+arch=$(uname -m) || exit 1
+printf '"'"'C2_RANK %s %s %s\n'"'"' "$OMPI_COMM_WORLD_RANK" "$host" "$arch"
+if [ "$OMPI_COMM_WORLD_RANK" = 0 ] && [ "$host" != "$1" ]; then
+    echo "rank 0 must run on the launching VM for local output" >&2
+    exit 1
+fi
+shift
+exec "$@"
+' sh heat-hady /home/mpi/heat-mpi-check/heat_mpi_time_loop/step-7/heat --decomp strips --case 2 --N 8 --r 0.2 --steps 10 --out /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-2-N8-P3.bin
+C2_RANK 0 heat-hady aarch64
+C2_RANK 2 heat-hady aarch64
+C2_RANK 1 heat-bilal x86_64
+decomp=strips P=3 case=2 N=8 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.0031250000000000002 final_time=0.03125 t_total=0.45587157099999998 t_comp=7.7994000000032593e-05 t_comm=0.4558686970000001
+[exit 0]
+$ cmp /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/serial-2-N8.bin /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-2-N8-P3.bin
+[exit 0]
+$ mpirun -np 4 --host heat-hady:2,heat-bilal:2 --map-by node --bind-to none --mca oob_tcp_if_include tailscale0 --mca btl_tcp_if_include tailscale0 --mca btl tcp,self /bin/sh -c '
+host=$(hostname -s) || exit 1
+arch=$(uname -m) || exit 1
+printf '"'"'C2_RANK %s %s %s\n'"'"' "$OMPI_COMM_WORLD_RANK" "$host" "$arch"
+if [ "$OMPI_COMM_WORLD_RANK" = 0 ] && [ "$host" != "$1" ]; then
+    echo "rank 0 must run on the launching VM for local output" >&2
+    exit 1
+fi
+shift
+exec "$@"
+' sh heat-hady /home/mpi/heat-mpi-check/heat_mpi_time_loop/step-7/heat --decomp strips --case 2 --N 8 --r 0.2 --steps 10 --out /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-2-N8-P4.bin
+C2_RANK 0 heat-hady aarch64
+C2_RANK 2 heat-hady aarch64
+C2_RANK 1 heat-bilal x86_64
+C2_RANK 3 heat-bilal x86_64
+decomp=strips P=4 case=2 N=8 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.0031250000000000002 final_time=0.03125 t_total=0.238322804 t_comp=7.6694000000099294e-05 t_comm=0.23832117900000005
+[exit 0]
+$ cmp /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/serial-2-N8.bin /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-2-N8-P4.bin
+[exit 0]
+$ /home/mpi/heat-mpi-check/solver/heat --decomp serial --case 2 --N 9 --r 0.2 --steps 10 --out /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/serial-2-N9.bin
+decomp=serial P=1 case=2 N=9 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.0024691358024691358 final_time=0.024691358024691357 t_total=7.0800000000000004e-07 t_comp=7.0800000000000004e-07 t_comm=0
+[exit 0]
+$ mpirun -np 2 --host heat-hady:2,heat-bilal:2 --map-by node --bind-to none --mca oob_tcp_if_include tailscale0 --mca btl_tcp_if_include tailscale0 --mca btl tcp,self /bin/sh -c '
+host=$(hostname -s) || exit 1
+arch=$(uname -m) || exit 1
+printf '"'"'C2_RANK %s %s %s\n'"'"' "$OMPI_COMM_WORLD_RANK" "$host" "$arch"
+if [ "$OMPI_COMM_WORLD_RANK" = 0 ] && [ "$host" != "$1" ]; then
+    echo "rank 0 must run on the launching VM for local output" >&2
+    exit 1
+fi
+shift
+exec "$@"
+' sh heat-hady /home/mpi/heat-mpi-check/heat_mpi_time_loop/step-7/heat --decomp strips --case 2 --N 9 --r 0.2 --steps 10 --out /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-2-N9-P2.bin
+C2_RANK 0 heat-hady aarch64
+C2_RANK 1 heat-bilal x86_64
+decomp=strips P=2 case=2 N=9 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.0024691358024691358 final_time=0.024691358024691357 t_total=0.18194365500000001 t_comp=8.569600000010998e-05 t_comm=0.18194086300000001
+[exit 0]
+$ cmp /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/serial-2-N9.bin /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-2-N9-P2.bin
+[exit 0]
+$ mpirun -np 3 --host heat-hady:2,heat-bilal:2 --map-by node --bind-to none --mca oob_tcp_if_include tailscale0 --mca btl_tcp_if_include tailscale0 --mca btl tcp,self /bin/sh -c '
+host=$(hostname -s) || exit 1
+arch=$(uname -m) || exit 1
+printf '"'"'C2_RANK %s %s %s\n'"'"' "$OMPI_COMM_WORLD_RANK" "$host" "$arch"
+if [ "$OMPI_COMM_WORLD_RANK" = 0 ] && [ "$host" != "$1" ]; then
+    echo "rank 0 must run on the launching VM for local output" >&2
+    exit 1
+fi
+shift
+exec "$@"
+' sh heat-hady /home/mpi/heat-mpi-check/heat_mpi_time_loop/step-7/heat --decomp strips --case 2 --N 9 --r 0.2 --steps 10 --out /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-2-N9-P3.bin
+C2_RANK 0 heat-hady aarch64
+C2_RANK 2 heat-hady aarch64
+C2_RANK 1 heat-bilal x86_64
+decomp=strips P=3 case=2 N=9 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.0024691358024691358 final_time=0.024691358024691357 t_total=0.22253202699999999 t_comp=6.7797999999980041e-05 t_comm=0.22252981699999999
+[exit 0]
+$ cmp /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/serial-2-N9.bin /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-2-N9-P3.bin
+[exit 0]
+$ mpirun -np 4 --host heat-hady:2,heat-bilal:2 --map-by node --bind-to none --mca oob_tcp_if_include tailscale0 --mca btl_tcp_if_include tailscale0 --mca btl tcp,self /bin/sh -c '
+host=$(hostname -s) || exit 1
+arch=$(uname -m) || exit 1
+printf '"'"'C2_RANK %s %s %s\n'"'"' "$OMPI_COMM_WORLD_RANK" "$host" "$arch"
+if [ "$OMPI_COMM_WORLD_RANK" = 0 ] && [ "$host" != "$1" ]; then
+    echo "rank 0 must run on the launching VM for local output" >&2
+    exit 1
+fi
+shift
+exec "$@"
+' sh heat-hady /home/mpi/heat-mpi-check/heat_mpi_time_loop/step-7/heat --decomp strips --case 2 --N 9 --r 0.2 --steps 10 --out /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-2-N9-P4.bin
+C2_RANK 0 heat-hady aarch64
+C2_RANK 2 heat-hady aarch64
+C2_RANK 1 heat-bilal x86_64
+C2_RANK 3 heat-bilal x86_64
+decomp=strips P=4 case=2 N=9 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.0024691358024691358 final_time=0.024691358024691357 t_total=0.23880842300000005 t_comp=7.7195999999994658e-05 t_comm=0.23880529799999983
+[exit 0]
+$ cmp /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/serial-2-N9.bin /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-2-N9-P4.bin
+[exit 0]
+$ /home/mpi/heat-mpi-check/solver/heat --decomp serial --case V --N 16 --r 0.2 --steps 10 --out /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/serial-V-N16.bin
+decomp=serial P=1 case=V N=16 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.00078125000000000004 final_time=0.0078125 t_total=1.875e-06 t_comp=1.875e-06 t_comm=0 err_inf=0.00059880579395643618 err_l2_h=0.00029940289697817228
+[exit 0]
+$ mpirun -np 2 --host heat-hady:2,heat-bilal:2 --map-by node --bind-to none --mca oob_tcp_if_include tailscale0 --mca btl_tcp_if_include tailscale0 --mca btl tcp,self /bin/sh -c '
+host=$(hostname -s) || exit 1
+arch=$(uname -m) || exit 1
+printf '"'"'C2_RANK %s %s %s\n'"'"' "$OMPI_COMM_WORLD_RANK" "$host" "$arch"
+if [ "$OMPI_COMM_WORLD_RANK" = 0 ] && [ "$host" != "$1" ]; then
+    echo "rank 0 must run on the launching VM for local output" >&2
+    exit 1
+fi
+shift
+exec "$@"
+' sh heat-hady /home/mpi/heat-mpi-check/heat_mpi_time_loop/step-7/heat --decomp strips --case V --N 16 --r 0.2 --steps 10 --out /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-V-N16-P2.bin
+C2_RANK 0 heat-hady aarch64
+C2_RANK 1 heat-bilal x86_64
+decomp=strips P=2 case=V N=16 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.00078125000000000004 final_time=0.0078125 t_total=0.261140971 t_comp=7.909499999999931e-05 t_comm=0.26113772000000002 err_inf=0.00059880579395643618 err_l2_h=0.00029940289697817228
+[exit 0]
+$ cmp /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/serial-V-N16.bin /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-V-N16-P2.bin
+[exit 0]
+$ mpirun -np 3 --host heat-hady:2,heat-bilal:2 --map-by node --bind-to none --mca oob_tcp_if_include tailscale0 --mca btl_tcp_if_include tailscale0 --mca btl tcp,self /bin/sh -c '
+host=$(hostname -s) || exit 1
+arch=$(uname -m) || exit 1
+printf '"'"'C2_RANK %s %s %s\n'"'"' "$OMPI_COMM_WORLD_RANK" "$host" "$arch"
+if [ "$OMPI_COMM_WORLD_RANK" = 0 ] && [ "$host" != "$1" ]; then
+    echo "rank 0 must run on the launching VM for local output" >&2
+    exit 1
+fi
+shift
+exec "$@"
+' sh heat-hady /home/mpi/heat-mpi-check/heat_mpi_time_loop/step-7/heat --decomp strips --case V --N 16 --r 0.2 --steps 10 --out /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-V-N16-P3.bin
+C2_RANK 0 heat-hady aarch64
+C2_RANK 2 heat-hady aarch64
+C2_RANK 1 heat-bilal x86_64
+decomp=strips P=3 case=V N=16 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.00078125000000000004 final_time=0.0078125 t_total=0.44127610900000003 t_comp=8.2394999999950425e-05 t_comm=0.441273692 err_inf=0.00059880579395643618 err_l2_h=0.00029940289697817228
+[exit 0]
+$ cmp /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/serial-V-N16.bin /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-V-N16-P3.bin
+[exit 0]
+$ mpirun -np 4 --host heat-hady:2,heat-bilal:2 --map-by node --bind-to none --mca oob_tcp_if_include tailscale0 --mca btl_tcp_if_include tailscale0 --mca btl tcp,self /bin/sh -c '
+host=$(hostname -s) || exit 1
+arch=$(uname -m) || exit 1
+printf '"'"'C2_RANK %s %s %s\n'"'"' "$OMPI_COMM_WORLD_RANK" "$host" "$arch"
+if [ "$OMPI_COMM_WORLD_RANK" = 0 ] && [ "$host" != "$1" ]; then
+    echo "rank 0 must run on the launching VM for local output" >&2
+    exit 1
+fi
+shift
+exec "$@"
+' sh heat-hady /home/mpi/heat-mpi-check/heat_mpi_time_loop/step-7/heat --decomp strips --case V --N 16 --r 0.2 --steps 10 --out /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-V-N16-P4.bin
+C2_RANK 0 heat-hady aarch64
+C2_RANK 2 heat-hady aarch64
+C2_RANK 1 heat-bilal x86_64
+C2_RANK 3 heat-bilal x86_64
+decomp=strips P=4 case=V N=16 steps=10 r_requested=0.20000000000000001 r_actual=0.20000000000000001 dt=0.00078125000000000004 final_time=0.0078125 t_total=0.45476282599999995 t_comp=7.1497999999857453e-05 t_comm=0.45475974300000011 err_inf=0.00059880579395643618 err_l2_h=0.00029940289697817228
+[exit 0]
+$ cmp /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/serial-V-N16.bin /home/mpi/heat-mpi-check/heat_mpi_time_loop/results/c2-20261127-123409-e8mx8rj8/cluster-V-N16-P4.bin
+[exit 0]
