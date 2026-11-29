@@ -32,6 +32,8 @@ double exact_v(double x, double y, double t) {
 struct Options {
     bool dump_strips = false;
     bool check_halo = false;
+    bool dump_block_init = false;
+    std::string check_block_halos;
     std::string decomp = "serial";
     char case_id = 'V';
     std::size_t N = 2;
@@ -64,6 +66,10 @@ Options parse_options(int argc, char* argv[]) {
     Options opt;
     for (int arg = 1; arg < argc; ++arg) {
         const std::string option = argv[arg];
+        if (option == "--dump-block-init") {
+            opt.dump_block_init = true;
+            continue;
+        }
         if (option == "--dump-strips") {
             opt.dump_strips = true;
             continue;
@@ -101,6 +107,10 @@ Options parse_options(int argc, char* argv[]) {
             if (value != "serial" && value != "strips" && value != "blocks")
                 throw std::invalid_argument("--decomp must be serial, strips, or blocks");
             opt.decomp = value;
+        } else if (option == "--check-block-halos") {
+            if (value != "rows" && value != "columns" && value != "both")
+                throw std::invalid_argument("--check-block-halos must be rows, columns, or both");
+            opt.check_block_halos = value;
         } else if (option == "--out") {
             if (value.empty())
                 throw std::invalid_argument("--out needs a file name");
@@ -113,6 +123,9 @@ Options parse_options(int argc, char* argv[]) {
         throw std::invalid_argument("Choose either --steps or --T");
     if (opt.decomp != "strips" && (opt.dump_strips || opt.check_halo))
         throw std::invalid_argument("Strip diagnostics require --decomp strips");
+    if ((opt.dump_block_init || !opt.check_block_halos.empty()) &&
+        opt.decomp != "blocks")
+        throw std::invalid_argument("Block diagnostics require --decomp blocks");
     return opt;
 }
 
@@ -472,7 +485,127 @@ void solve_strips(const Options& opt, int rank, int size) {
         report_result(opt, time, field, size, max_times[0], max_times[1], max_times[2]);
 }
 
-// Phase 1: geometry diagnostic only; no temperature computation yet.
+void initialize_block(const Options& opt, const Strip& columns,
+                      const Strip& rows, std::size_t width,
+                      std::vector<double>& grid) {
+    const std::size_t nx = columns.rows;
+    const std::size_t ny = rows.rows;
+    const double h = 1.0 / static_cast<double>(opt.N);
+
+    for (std::size_t j = 0; j <= ny + 1; ++j) {
+        for (std::size_t i = 0; i <= nx + 1; ++i) {
+            const bool ghost_col = i == 0 || i == nx + 1;
+            const bool ghost_row = j == 0 || j == ny + 1;
+            if (ghost_col && ghost_row)
+                continue;
+
+            const std::size_t global_i = columns.first - 1 + i;
+            const std::size_t global_j = rows.first - 1 + j;
+            const bool x_edge = global_i == 0 || global_i == opt.N;
+            const bool y_edge = global_j == 0 || global_j == opt.N;
+
+            double value = 0.0;
+            if (ghost_col || ghost_row) {
+                if (!x_edge && !y_edge)
+                    continue;
+                if (opt.case_id == '1' || (opt.case_id == '2' && y_edge))
+                    value = 1.0;
+            } else if (opt.case_id == 'V') {
+                value = exact_v(global_i * h, global_j * h, 0.0);
+            }
+
+            grid[idx(i, j, width)] = value;
+        }
+    }
+}
+
+void dump_block_initial_field(const std::vector<double>& grid, const char* buffer,
+                              int rank, const Strip& columns, const Strip& rows) {
+    std::ostringstream line;
+    line << std::setprecision(std::numeric_limits<double>::max_digits10)
+         << "BLOCK_INIT rank=" << rank << " buffer=" << buffer
+         << " nx=" << columns.rows << " ny=" << rows.rows
+         << " x_first=" << columns.first << " y_first=" << rows.first
+         << " values=";
+
+    for (std::size_t k = 0; k < grid.size(); ++k) {
+        if (k != 0) line << ',';
+        line << grid[k];
+    }
+    line << '\n';
+    std::fputs(line.str().c_str(), stdout);
+}
+
+void exchange_block_rows(std::vector<double>& grid, std::size_t width,
+                         std::size_t nx, std::size_t ny,
+                         int below, int above, MPI_Comm cart) {
+    const int count = static_cast<int>(nx);
+
+    MPI_Sendrecv(&grid[idx(1, ny, width)], count, MPI_DOUBLE, above, 0,
+                 &grid[idx(1, 0, width)], count, MPI_DOUBLE, below, 0,
+                 cart, MPI_STATUS_IGNORE);
+
+    MPI_Sendrecv(&grid[idx(1, 1, width)], count, MPI_DOUBLE, below, 1,
+                 &grid[idx(1, ny + 1, width)], count, MPI_DOUBLE, above, 1,
+                 cart, MPI_STATUS_IGNORE);
+}
+
+void exchange_block_columns(std::vector<double>& grid, std::size_t width,
+                            std::size_t nx, int left, int right,
+                            MPI_Datatype column_type, MPI_Comm cart) {
+    MPI_Sendrecv(&grid[idx(nx, 1, width)], 1, column_type, right, 2,
+                 &grid[idx(0, 1, width)], 1, column_type, left, 2,
+                 cart, MPI_STATUS_IGNORE);
+
+    MPI_Sendrecv(&grid[idx(1, 1, width)], 1, column_type, left, 3,
+                 &grid[idx(nx + 1, 1, width)], 1, column_type, right, 3,
+                 cart, MPI_STATUS_IGNORE);
+}
+
+double expected_block_marker(std::size_t N, const Strip& columns,
+                             const Strip& rows, std::size_t i, std::size_t j,
+                             bool rows_exchanged, bool columns_exchanged) {
+    const bool ghost_col = i == 0 || i == columns.rows + 1;
+    const bool ghost_row = j == 0 || j == rows.rows + 1;
+    const double unset = std::numeric_limits<double>::quiet_NaN();
+
+    if (ghost_col && ghost_row)
+        return unset;
+
+    const std::size_t global_i = columns.first - 1 + i;
+    const std::size_t global_j = rows.first - 1 + j;
+    const double marker = 1.0 + static_cast<double>(global_j) * (N + 1) + global_i;
+
+    if (global_i == 0 || global_i == N || global_j == 0 || global_j == N)
+        return -marker;
+
+    if ((ghost_row && !rows_exchanged) || (ghost_col && !columns_exchanged))
+        return unset;
+
+    return marker;
+}
+
+void verify_block_markers(const std::vector<double>& markers, std::size_t N,
+                          const Strip& columns, const Strip& rows,
+                          std::size_t width, std::size_t height,
+                          bool rows_exchanged, bool columns_exchanged) {
+    for (std::size_t j = 0; j < height; ++j) {
+        for (std::size_t i = 0; i < width; ++i) {
+            const double expected = expected_block_marker(
+                N, columns, rows, i, j, rows_exchanged, columns_exchanged);
+            const double actual = markers[idx(i, j, width)];
+
+            if (std::isnan(expected) ? !std::isnan(actual) : actual != expected) {
+                throw std::runtime_error(
+                    "Block marker mismatch at local (" + std::to_string(i) + "," +
+                    std::to_string(j) + "): expected " + std::to_string(expected) +
+                    ", got " + std::to_string(actual));
+            }
+        }
+    }
+}
+
+// Phase 2: local initialization and halo diagnostics; no time stepping yet.
 void solve_blocks(const Options& opt, int rank, int size) {
     int dims[2] = {0, 0};
     MPI_Dims_create(size, 2, dims);
@@ -517,6 +650,67 @@ void solve_blocks(const Options& opt, int rank, int size) {
                 neighbor_label(left).c_str(), neighbor_label(right).c_str(),
                 neighbor_label(below).c_str(), neighbor_label(above).c_str());
 
+    const std::size_t width = nx + 2;
+    const std::size_t height = ny + 2;
+
+    const auto mpi_int_max = static_cast<std::size_t>(std::numeric_limits<int>::max());
+    if (width > mpi_int_max || ny > mpi_int_max)
+        throw std::length_error("Local block dimensions exceed MPI int limits");
+
+    std::vector<double> current;
+    if (height > current.max_size() / width)
+        throw std::length_error("Local block is too large");
+
+    current.assign(width * height, std::numeric_limits<double>::quiet_NaN());
+    initialize_block(opt, columns, rows, width, current);
+    std::vector<double> next = current;
+
+    if (opt.dump_block_init) {
+        dump_block_initial_field(current, "current", rank, columns, rows);
+        dump_block_initial_field(next, "next", rank, columns, rows);
+    }
+
+    MPI_Datatype column_type = MPI_DATATYPE_NULL;
+    MPI_Type_vector(static_cast<int>(ny), 1, static_cast<int>(width),
+                    MPI_DOUBLE, &column_type);
+    MPI_Type_commit(&column_type);
+
+    if (opt.dump_block_init) {
+        MPI_Count payload_bytes;
+        MPI_Aint lower_bound, extent_bytes;
+        MPI_Type_size_x(column_type, &payload_bytes);
+        MPI_Type_get_extent(column_type, &lower_bound, &extent_bytes);
+
+        std::printf("BLOCK_COLUMN rank=%d payload_bytes=%lld extent_bytes=%lld\n",
+                    rank, static_cast<long long>(payload_bytes),
+                    static_cast<long long>(extent_bytes));
+    }
+
+    if (!opt.check_block_halos.empty()) {
+        std::vector<double> markers(current.size());
+        for (std::size_t j = 0; j < height; ++j) {
+            for (std::size_t i = 0; i < width; ++i) {
+                markers[idx(i, j, width)] = expected_block_marker(
+                    opt.N, columns, rows, i, j, false, false);
+            }
+        }
+
+        const bool do_rows = opt.check_block_halos != "columns";
+        const bool do_columns = opt.check_block_halos != "rows";
+
+        if (do_rows)
+            exchange_block_rows(markers, width, nx, ny, below, above, cart);
+        if (do_columns)
+            exchange_block_columns(markers, width, nx, left, right, column_type, cart);
+
+        verify_block_markers(markers, opt.N, columns, rows,
+                             width, height, do_rows, do_columns);
+
+        std::printf("BLOCK_HALO rank=%d mode=%s status=PASS\n",
+                    rank, opt.check_block_halos.c_str());
+    }
+
+    MPI_Type_free(&column_type);
     MPI_Comm_free(&cart);
 }
 
@@ -532,11 +726,12 @@ int main(int argc, char* argv[]) {
         if (opt.decomp == "serial") {
             if (rank == 0)
                 solve_serial(opt);
-        } else if (opt.decomp == "blocks") {
-            solve_blocks(opt, rank, size);
         } else {
             try {
-                solve_strips(opt, rank, size);
+                if (opt.decomp == "blocks")
+                    solve_blocks(opt, rank, size);
+                else
+                    solve_strips(opt, rank, size);
             } catch (const std::exception& error) {
                 if (size == 1) throw;
                 std::fprintf(stderr, "rank=%d: %s\n", rank, error.what());

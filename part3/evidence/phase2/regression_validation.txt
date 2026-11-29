@@ -1,0 +1,6 @@
+PASS serial case 1 matches baseline
+PASS strips case 1 matches baseline
+PASS serial case 2 matches baseline
+PASS strips case 2 matches baseline
+PASS serial case V matches baseline
+PASS strips case V matches baseline
